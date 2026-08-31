@@ -51,18 +51,22 @@
 
 ## 3. 개발 로드맵 (Claude Code 세션 단위)
 
-### Milestone 0: 프로젝트 셋업 (0.5일)
-- [ ] Vite + React + TypeScript + Tailwind 프로젝트 생성
-- [ ] Zustand 스토어 골격, 폴더 구조, 타입 정의 파일
-- [ ] CLAUDE.md 배치 및 게임 상수 파일(`constants.ts`) 작성
+### Milestone 0: 프로젝트 셋업 (0.5일) — ✅ 완료
+- [x] Vite + React + TypeScript + Tailwind 프로젝트 생성
+- [x] Zustand 스토어 골격, 폴더 구조, 타입 정의 파일
+- [x] CLAUDE.md 배치 및 게임 상수 파일(`constants.ts`) 작성
+- [x] 시드 RNG(`utils/rng.ts`) + Vitest 세팅
+- [x] engine/ 파일 골격 및 함수 시그니처 (구현은 M2~M5)
 
-### Milestone 1: 데이터 모델 & 게임 상태 (1일)
-- [ ] `Employee`, `CompanyState`, `GameState` 타입 및 초기 데이터 (직원 10명 프리셋)
-- [ ] 세이브/로드 (localStorage)
-- [ ] 디버그 패널 (숨김 스탯 확인용, 개발 모드 전용)
+### Milestone 1: 데이터 모델 & 게임 상태 (1일) — ✅ 완료
+- [x] `Employee`, `CompanyState`, `GameState` 타입 및 초기 데이터 (직원 10명 프리셋)
+- [x] 공개/숨김 스탯 타입 분리 (`PublicEmployeeView`)
+- [x] 세이브/로드 (localStorage, zustand persist) + 새 게임/이어하기 판별
+- [x] 디버그 패널 (숨김 스탯 확인용, 개발 모드 전용)
+- [x] 직원 카드 대시보드 뼈대 (공개 스탯만 표시)
 
 ### Milestone 2: 인사평가 페이즈 (1~2일)
-- [ ] 직원 목록 대시보드 UI (카드형)
+- [x] 직원 목록 대시보드 UI (카드형) — M1 에서 선행 완료
 - [ ] 평가 등급 부여 UI + 평가 반응 로직
 - [ ] 면담 대사 시스템 (성격 유형별 반응 테이블)
 

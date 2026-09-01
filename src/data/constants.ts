@@ -189,14 +189,75 @@ export const RETENTION = {
   MARKET_GAP_W: 0.9,
   REPUTATION_W: 0.15,
 
-  /** 이 값을 넘으면 사직/면담요청 이벤트가 발생할 수 있다. */
+  /** 이 값을 넘으면 면담 요청(재고의 여지 있음) 이벤트가 발생한다. */
   RESIGN_EVENT_THRESHOLD: 60,
-  /** 임계치 초과 시 실제 퇴사 판정 확률의 기울기 (초과 1점당). */
+  /**
+   * 이 값을 넘으면 면담 없이 곧장 사직서 이벤트가 뜬다 — 이미 마음을 굳힌 상태라
+   * 카운터오퍼/설득으로 되돌릴 수 없다. TODO(balance): 85 가 "너무 늦기 전에
+   * 손쓸 시간"을 충분히 주는지 플레이테스트 필요.
+   */
+  RESIGN_INSTANT_THRESHOLD: 85,
+  /** 면담에서 아무 조치도 안 했을 때(방치) 실제 퇴사로 이어질 확률의 기울기 (초과 1점당). */
   RESIGN_CHANCE_PER_POINT: 0.015,
+
+  /** 설득: 기본 완화율(퇴사 확률을 얼마나 낮추는가) + 신뢰가 높을수록 추가로 낮아지는 비율. */
+  PERSUADE_MITIGATION_BASE: 0.3,
+  PERSUADE_MITIGATION_TRUST_BONUS: 0.4,
+  /** 설득 성공 시 즉시 오르는 신뢰/만족도. */
+  PERSUADE_SUCCESS_TRUST_BONUS: 4,
+  PERSUADE_SUCCESS_SATISFACTION_BONUS: 5,
+
+  /**
+   * 카운터오퍼: 필요 인상률 = 기대인상률 + (quitRisk − 임계치) × 이 값.
+   * 위기가 심할수록 웬만한 인상률로는 안 통한다.
+   */
+  COUNTER_OFFER_SEVERITY_WEIGHT: 0.3,
+  /** 카운터오퍼 성공(잔류) 시 즉시 오르는 신뢰/만족도. 설득보다 화끈하다. */
+  COUNTER_OFFER_SUCCESS_TRUST_BONUS: 8,
+  COUNTER_OFFER_SUCCESS_SATISFACTION_BONUS: 10,
 
   /** 퇴사자 1명당 남은 직원의 업무 부하 증가 → performance/만족도 하락. */
   OVERLOAD_PERFORMANCE_PENALTY: 4,
   OVERLOAD_SATISFACTION_PENALTY: 6,
+} as const;
+
+// ─────────────────────────────────────────────────────────
+// 성과 재산출 (해가 바뀔 때)
+// ─────────────────────────────────────────────────────────
+export const PERFORMANCE = {
+  /**
+   * 다음 해 성과 = skill × SKILL_WEIGHT + satisfaction × SATISFACTION_WEIGHT + 노이즈.
+   * 역량이 기본기지만, 사기(만족도)가 실제로 낸 성과를 좌우한다는 의도.
+   * TODO(balance): 두 가중치 합이 1 이 아니라 0.9 인 이유는 노이즈에 여유를 주기
+   *   위함인데, 그 결과 장기적으로 성과가 서서히 깎이는 경향은 없는지 M6 에서 검증.
+   */
+  SKILL_WEIGHT: 0.6,
+  SATISFACTION_WEIGHT: 0.3,
+  /** 노이즈 폭 (±). */
+  NOISE: 10,
+} as const;
+
+// ─────────────────────────────────────────────────────────
+// 신규 채용
+// ─────────────────────────────────────────────────────────
+export const HIRING = {
+  NEWCOMER: {
+    SALARY: 2_800,
+    SKILL_RANGE: [35, 50] as const,
+    PERFORMANCE_RANGE: [30, 50] as const,
+    EXPECTED_RAISE: 6,
+  },
+  EXPERIENCED: {
+    SALARY: 5_200,
+    SKILL_RANGE: [65, 85] as const,
+    PERFORMANCE_RANGE: [55, 75] as const,
+    EXPECTED_RAISE: 8,
+  },
+  /** 새로 합류한 직원의 초기 만족도/신뢰 — 앙금 없는 백지 상태로 시작한다. */
+  INITIAL_SATISFACTION: 65,
+  INITIAL_TRUST: 60,
+  /** 시장가치 = 합의된 연봉 × 이 배율 (막 이직해온 만큼 살짝 웃도는 정도). */
+  MARKET_VALUE_MULTIPLIER: 1.05,
 } as const;
 
 // ─────────────────────────────────────────────────────────

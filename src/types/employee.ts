@@ -38,6 +38,9 @@ export type EvaluationGrade = 'S' | 'A' | 'B' | 'C' | 'D';
  */
 export type EvaluationReactionType = 'underrated' | 'fair' | 'generous';
 
+/** 면담 요청(재고 여지 있음)인지, 이미 마음을 굳힌 사직서인지. */
+export type ResignationEventKind = 'meetingRequest' | 'resignation';
+
 /** 플레이어에게 공개되는 스탯. UI 는 이 형태만 받는다. */
 export interface EmployeePublicStats {
   id: string;

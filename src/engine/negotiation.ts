@@ -197,8 +197,13 @@ export function playRound(
     const isFinalRound = session.round >= session.maxRounds;
     const tolerance =
       NEGOTIATION.REJECT_GAP_BASE * NEGOTIATION.PERSONALITY_REJECT_TOLERANCE[session.personality];
+    // 실제 금액(offerRaise)이 걸려있을 때만 "너무 낮다"는 이유로 결렬될 수 있다.
+    // pressure/bonus/empathy/delay 처럼 숫자를 안 던진 카드만으로는, 라운드가
+    // 남아있는 한 아무리 격차가 커도 결렬되지 않는다 — 아직 아무 것도 거절당한
+    // 적이 없기 때문이다. (라운드 소진에 의한 결렬은 카드 종류와 무관하게 적용.)
+    const gapTooLarge = card.type === 'offerRaise' && gap > tolerance;
 
-    if (isFinalRound || gap > tolerance) {
+    if (isFinalRound || gapTooLarge) {
       reaction = 'reject';
       outcome = 'failed';
     } else {

@@ -224,6 +224,27 @@ describe('playRound — 카드별 효과', () => {
     expect(afterThreshold).toBeLessThan(before);
   });
 
+  it('숫자 없는 카드(pressure)만으로는, 격차가 커도 라운드가 남아있으면 결렬되지 않는다', () => {
+    // 회귀 테스트: aggressive + 격차가 큰 상황에서 pressure 를 첫 수로 내면
+    // 예전 로직은 즉시 reject 를 던졌다 (실제 숫자를 하나도 안 던졌는데 결렬).
+    const e = neutralEmployee({ personality: 'aggressive', expectedRaise: 8, trust: 60 });
+    const session = startNegotiation(e, createRng(1));
+    const { session: next, result } = playRound(session, e, { type: 'pressure' }, createRng(2));
+    expect(result.reaction).not.toBe('reject');
+    expect(next.settled).toBe(false);
+  });
+
+  it('숫자 없는 카드라도 마지막 라운드까지 합의 못하면 결렬된다', () => {
+    const e = neutralEmployee({ personality: 'aggressive', expectedRaise: 8, trust: 60 });
+    let session: NegotiationSession = startNegotiation(e, createRng(1));
+    for (let round = 1; round <= NEGOTIATION.MAX_ROUNDS; round += 1) {
+      const out = playRound(session, e, { type: 'delay' }, createRng(round));
+      session = out.session;
+    }
+    expect(session.settled).toBe(true);
+    expect(session.outcome).toBe('failed');
+  });
+
   it('empathy 카드는 만족도만 올리고 협상 숫자에는 영향을 주지 않는다', () => {
     const e = neutralEmployee({ personality: 'observer', satisfaction: 50 });
     const session = startNegotiation(e, createRng(1));

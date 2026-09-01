@@ -7,7 +7,7 @@
  */
 
 /** 세이브 구조 버전. 저장 포맷이 깨지는 변경 시 올린다. */
-export const SAVE_VERSION = 1;
+export const SAVE_VERSION = 2; // M3: YearProgress.failedNegotiationIds 추가
 export const SAVE_KEY = 'insa-ga-mansa/save';
 
 /** 게임 시작 연도. */
@@ -121,9 +121,11 @@ export const NEGOTIATION = {
 
   /**
    * 결렬 판정 기준. gap(문턱 − 제시안) 이 이 값(성격 배율 적용)을 넘으면
-   * 라운드가 남아있어도 역제안 없이 바로 결렬된다.
-   * TODO(balance): aggressive 는 배율 0.7 이라 라운드 1에 지연/공감 카드만 내도
-   *   바로 결렬될 수 있다 — "성급함"으로 볼지 과한 페널티로 볼지 플레이테스트 필요.
+   * 라운드가 남아있어도 역제안 없이 바로 결렬된다. offerRaise 로 실제 숫자를
+   * 던졌을 때만 적용된다 — pressure/bonus/empathy/delay 처럼 숫자 없는
+   * 카드만으로는 결렬되지 않는다 (engine/negotiation.ts 의 playRound 참고).
+   * TODO(balance): aggressive 배율 0.7 이 실제 플레이에서 너무 조급하게
+   *   느껴지는지는 플레이테스트로 확인할 것.
    */
   REJECT_GAP_BASE: 8,
   PERSONALITY_REJECT_TOLERANCE: {

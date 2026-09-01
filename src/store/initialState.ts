@@ -21,6 +21,7 @@ export function createInitialGameState(seed: number): GameState {
     yearProgress: {
       grades: {},
       settledRaises: {},
+      failedNegotiationIds: [],
       resignedIds: [],
     },
     gameOver: null,

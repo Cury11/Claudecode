@@ -41,8 +41,10 @@ export type GameOverReason = 'bankrupt' | 'understaffed' | null;
 export interface YearProgress {
   /** 직원 id → 올해 부여한 평가 등급. */
   grades: Record<string, EvaluationGrade>;
-  /** 직원 id → 확정된 인상률 (%). */
+  /** 직원 id → 협상에서 합의된 인상률 (%). 연봉책정(M4)에서 실제 연봉에 반영된다. */
   settledRaises: Record<string, number>;
+  /** 협상이 결렬(또는 시간 초과)된 직원 id 목록. */
+  failedNegotiationIds: string[];
   /** 올해 퇴사한 직원 id 목록. */
   resignedIds: string[];
 }

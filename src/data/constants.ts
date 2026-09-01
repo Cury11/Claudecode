@@ -93,10 +93,20 @@ export const NEGOTIATION = {
 
   /** 신뢰 100 기준으로 수락 문턱을 최대 몇 %p 낮춰주는가. */
   TRUST_THRESHOLD_RELIEF: 3.0,
+  /** 수락 문턱의 하한. 마이너스 인상률(연봉 삭감)을 기대하진 않는다. */
+  MIN_THRESHOLD: 0,
+
   /** bluffer 가 타사 오퍼를 주장할 확률. */
   BLUFF_CLAIM_CHANCE: 0.6,
   /** 그 주장이 실제일 확률 (bluffer 기준). 다른 성격은 시장가치로 판정. */
   BLUFF_TRUTH_CHANCE: 0.25,
+  /**
+   * bluffer 가 아닌 직원이 "진짜" 타사 오퍼를 주장하려면 필요한 최소 시장가치 격차 (%).
+   * 이 기준을 못 넘으면 애초에 꺼내지 않는다 — 즉, bluffer 외 성격은 절대 거짓말하지 않는다.
+   */
+  REAL_OUTSIDE_OFFER_GAP: 15,
+  /** 진짜 타사 오퍼가 있을 때, 시장가치 격차(%) 가 수락 문턱에 더해지는 비율. */
+  OUTSIDE_OFFER_THRESHOLD_WEIGHT: 0.3,
 
   /** 성과급 1회 지급이 인상률 몇 %p 만큼의 만족을 대체하는가. */
   BONUS_RAISE_EQUIVALENT: 0.6,
@@ -104,6 +114,37 @@ export const NEGOTIATION = {
   PROMOTION_RAISE_EQUIVALENT: 3.0,
   /** 압박 카드: 신뢰 하락량. 성공하면 기대치를 낮추지만 대가가 있다. */
   PRESSURE_TRUST_COST: 6,
+  /** 압박 카드 성공 시 수락 문턱이 낮아지는 정도 (%p, 1회성이지만 세션 내내 유지). */
+  PRESSURE_THRESHOLD_REDUCTION: 3,
+  /** 공감 카드: 협상 숫자와 무관하게 즉시 오르는 만족도. */
+  EMPATHY_SATISFACTION_BONUS: 3,
+
+  /**
+   * 결렬 판정 기준. gap(문턱 − 제시안) 이 이 값(성격 배율 적용)을 넘으면
+   * 라운드가 남아있어도 역제안 없이 바로 결렬된다.
+   * TODO(balance): aggressive 는 배율 0.7 이라 라운드 1에 지연/공감 카드만 내도
+   *   바로 결렬될 수 있다 — "성급함"으로 볼지 과한 페널티로 볼지 플레이테스트 필요.
+   */
+  REJECT_GAP_BASE: 8,
+  PERSONALITY_REJECT_TOLERANCE: {
+    aggressive: 0.7,
+    accommodating: 1.5,
+    observer: 1.0,
+    bluffer: 1.0,
+  },
+  /** 역제안 시, 문턱 대비 얼마나 더(또는 덜) 부르는가 (%p). 성격별 협상 스타일. */
+  PERSONALITY_COUNTER_MARKUP: {
+    aggressive: 2.0,
+    accommodating: -0.5,
+    observer: 0.5,
+    bluffer: 1.5,
+  },
+
+  /** 협상 타결/결렬 후 즉시 반영되는 신뢰·만족도 변동. */
+  SUCCESS_TRUST_BONUS: 2,
+  SUCCESS_SATISFACTION_BONUS: 2,
+  FAILURE_TRUST_PENALTY: 5,
+  FAILURE_SATISFACTION_PENALTY: 5,
 } as const;
 
 // ─────────────────────────────────────────────────────────

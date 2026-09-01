@@ -127,11 +127,13 @@ describe('advanceToNextYear', () => {
     }
   });
 
-  it('회사 자금이 순이익만큼 갱신된다', () => {
+  it('회사 자금이 정확히 순이익만큼 갱신된다', () => {
     const state = baseState();
+    const report = closeYear(state, createRng(1));
     const next = advanceToNextYear(state, createRng(1));
-    // 프리셋 그대로면 구조적 적자이므로 자금이 줄어야 한다.
-    expect(next.company.cash).toBeLessThan(state.company.cash);
+    // 방향(흑자/적자)은 밸런싱 값에 따라 바뀔 수 있으니, 정확히 순이익만큼
+    // 반영되는지만 확인한다 (calcFinanceReport 와 동일한 계산이어야 함).
+    expect(next.company.cash).toBe(state.company.cash + report.finance.netProfit);
   });
 
   it('평판은 REPUTATION.MIN/MAX 범위를 벗어나지 않는다', () => {

@@ -31,7 +31,7 @@ export const FINANCE = {
   /**
    * 매출 계수. 매출 = Σ(skill × performance × REVENUE_PER_POINT) + BASE_REVENUE.
    * TODO(balance): 10명 평균 스탯 기준 인건비의 1.3~1.6배가 되도록 맞출 것
-   *   (현재 값 기준 매출 55,000 vs 인건비 43,800×1.2 + 고정비 9,000 = 61,560,
+   *   (현재 값 기준 매출 55,036 vs 인건비 43,800×1.2 + 고정비 9,000 = 61,560,
    *   위 INITIAL_CASH 의도대로 적자 구조 유지).
    */
   REVENUE_PER_POINT: 0.9,
@@ -39,10 +39,10 @@ export const FINANCE = {
   BASE_REVENUE: 12_000,
   /**
    * 게임 시작 시 표시할 작년 매출 (만원).
-   * 현재 값은 프리셋 10명의 Σ(skill × performance) × REVENUE_PER_POINT + BASE_REVENUE
-   * 를 손으로 계산한 값이다. M4 에서 `calcRevenue` 구현 후 실계산으로 대체한다.
+   * `calcRevenue(createInitialEmployees())` 실계산값(55,036.2)을 반올림한 것 —
+   * 프리셋 스탯이나 REVENUE_PER_POINT 를 바꾸면 이 값도 다시 계산해서 맞출 것.
    */
-  INITIAL_REVENUE: 55_000,
+  INITIAL_REVENUE: 55_036,
 
   /** 연봉 외 고정 운영비 (만원/년). 임대료·서버비 등. */
   FIXED_COST_PER_YEAR: 9_000,

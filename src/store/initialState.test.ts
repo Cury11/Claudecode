@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 
 import { SAVE_VERSION, START_YEAR, FINANCE } from '../data/constants';
+import { calcRevenue } from '../engine/finance';
 import { createInitialGameState } from './initialState';
 
 describe('createInitialGameState', () => {
@@ -22,5 +23,11 @@ describe('createInitialGameState', () => {
     const a = createInitialGameState(1);
     const b = createInitialGameState(1);
     expect(a.employees[0]).not.toBe(b.employees[0]);
+  });
+
+  it('INITIAL_REVENUE 는 프리셋 직원의 실제 calcRevenue 값과 반올림 오차 내로 일치한다', () => {
+    const s = createInitialGameState(1);
+    const actual = calcRevenue(s.employees);
+    expect(Math.abs(FINANCE.INITIAL_REVENUE - actual)).toBeLessThan(1);
   });
 });

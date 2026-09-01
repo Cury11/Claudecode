@@ -3,7 +3,6 @@ import type { GamePhase } from '../../types/game';
 import { PHASE_LABEL } from '../../types/game';
 
 const NEXT_MILESTONE: Partial<Record<GamePhase, string>> = {
-  salary: 'M4',
   retention: 'M5',
   yearEnd: 'M5',
 };
@@ -20,10 +19,10 @@ export default function PhaseComingSoon({ phase }: { phase: GamePhase }) {
       {import.meta.env.DEV ? (
         <button
           type="button"
-          onClick={() => setPhase('negotiation')}
+          onClick={() => setPhase('salary')}
           className="rounded-lg border border-fuchsia-700/50 px-3 py-1.5 text-xs text-fuchsia-300 transition hover:bg-fuchsia-500/10"
         >
-          DEV · 연봉협상으로 되돌리기
+          DEV · 연봉책정으로 되돌리기
         </button>
       ) : null}
     </section>

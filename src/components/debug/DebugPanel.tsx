@@ -31,8 +31,8 @@ function Row({ e }: { e: Employee }) {
       <td className="text-slate-200">{e.name}</td>
       <td className="text-slate-500">{e.role}</td>
       <td>{PERSONALITY_LABEL[e.personality]}</td>
-      <td className="text-right">{e.satisfaction}</td>
-      <td className="text-right">{e.trust}</td>
+      <td className="text-right">{e.satisfaction.toFixed(1)}</td>
+      <td className="text-right">{e.trust.toFixed(1)}</td>
       <td className="text-right">{e.expectedRaise}%</td>
       <td className="text-right">{e.marketValue.toLocaleString('ko-KR')}</td>
       <td className={`text-right ${gap > 15 ? 'text-amber-400' : 'text-slate-400'}`}>

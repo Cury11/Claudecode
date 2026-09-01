@@ -18,7 +18,7 @@ import { deriveVisibleMood } from './evaluation';
 import type { Employee } from '../types/employee';
 import type { CompanyState } from '../types/game';
 import type { Rng } from '../utils/rng';
-import { clampStat } from '../utils/math';
+import { applyRaise, clampStat } from '../utils/math';
 
 export interface FinanceReport {
   revenue: number;
@@ -62,7 +62,7 @@ export function calcFinanceReport(
 
 /** 인상률(%) 을 적용했을 때의 연봉. 만원 단위 정수로 반올림한다. */
 export function projectedSalary(employee: Employee, raisePercent: number): number {
-  return Math.round(employee.salary * (1 + raisePercent / 100));
+  return applyRaise(employee.salary, raisePercent);
 }
 
 /**

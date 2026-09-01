@@ -20,3 +20,8 @@ export function formatRate(rate: number): string {
   const sign = rate > 0 ? '+' : '';
   return `${sign}${rate.toFixed(1)}%`;
 }
+
+/** 인상률(%) 을 적용한 금액. 만원 단위 정수로 반올림한다. */
+export function applyRaise(baseSalary: number, raisePercent: number): number {
+  return Math.round(baseSalary * (1 + raisePercent / 100));
+}

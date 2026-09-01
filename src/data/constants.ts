@@ -272,6 +272,8 @@ export const REPUTATION = {
   PER_UNDER_INFLATION_POINT: -1.5,
   /** 기준 물가상승률 (%). TODO(balance): 연차별로 변동시킬지 결정 필요. */
   INFLATION_RATE: 2.5,
+  /** 연말 리포트에서 "퇴사율이 높았다"로 분류하는 기준 (%). */
+  HIGH_TURNOVER_THRESHOLD: 20,
 } as const;
 
 // ─────────────────────────────────────────────────────────

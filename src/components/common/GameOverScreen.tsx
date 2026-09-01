@@ -10,6 +10,10 @@ const REASON_TEXT: Record<Exclude<GameOverReason, null>, { title: string; body: 
     title: '업무 마비',
     body: '재직 인원이 너무 줄어 회사가 정상적으로 돌아가지 않습니다.',
   },
+  reputation: {
+    title: '악덕기업 확정',
+    body: '평판이 바닥까지 떨어졌습니다. 아무도 이 회사에 지원하지도, 남아있으려 하지도 않습니다.',
+  },
 };
 
 /** game.gameOver 가 있으면 페이즈와 무관하게 이 화면을 보여준다. */

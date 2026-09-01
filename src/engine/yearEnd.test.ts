@@ -164,6 +164,18 @@ describe('checkGameOver', () => {
     expect(checkGameOver(understaffed)).toBe('understaffed');
   });
 
+  it('평판이 바닥(MIN)까지 떨어지면 reputation', () => {
+    const state = baseState();
+    const disgraced: GameState = { ...state, company: { ...state.company, reputation: REPUTATION.MIN } };
+    expect(checkGameOver(disgraced)).toBe('reputation');
+  });
+
+  it('평판이 MIN 보다 1 높으면 아직 게임오버가 아니다', () => {
+    const state = baseState();
+    const almost: GameState = { ...state, company: { ...state.company, reputation: REPUTATION.MIN + 1 } };
+    expect(checkGameOver(almost)).toBeNull();
+  });
+
   it('둘 다 정상이면 null', () => {
     expect(checkGameOver(baseState())).toBeNull();
   });

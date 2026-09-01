@@ -129,10 +129,11 @@ export function advanceToNextYear(state: GameState, rng: Rng): GameState {
   };
 }
 
-/** 게임오버 판정: 자금 고갈 또는 인원 부족. */
+/** 게임오버 판정: 자금 고갈, 인원 부족, 또는 평판 붕괴. */
 export function checkGameOver(state: GameState): GameOverReason {
   if (state.company.cash < FINANCE.BANKRUPT_CASH) return 'bankrupt';
   const activeCount = state.employees.filter((e) => e.status === 'active').length;
   if (activeCount < FINANCE.MIN_HEADCOUNT) return 'understaffed';
+  if (state.company.reputation <= REPUTATION.MIN) return 'reputation';
   return null;
 }

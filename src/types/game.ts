@@ -34,8 +34,14 @@ export interface CompanyState {
   reputation: number;
 }
 
-/** 게임 종료 사유. 진행 중이면 null. */
-export type GameOverReason = 'bankrupt' | 'understaffed' | null;
+/**
+ * 게임 종료 사유. 진행 중이면 null.
+ * - bankrupt: 자금 고갈.
+ * - understaffed: 재직 인원 부족.
+ * - reputation: 평판이 바닥(-100)까지 떨어짐 — 악덕기업으로 낙인찍혀 더 이상
+ *   사람을 구할 수도, 사업을 지속할 수도 없다 (M6 에서 추가된 세 번째 실패 엔딩).
+ */
+export type GameOverReason = 'bankrupt' | 'understaffed' | 'reputation' | null;
 
 /** 올해 사이클 동안 누적되는 진행 데이터. 연말정산 후 초기화된다. */
 export interface YearProgress {

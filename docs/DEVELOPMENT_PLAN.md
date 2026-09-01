@@ -51,40 +51,73 @@
 
 ## 3. 개발 로드맵 (Claude Code 세션 단위)
 
-### Milestone 0: 프로젝트 셋업 (0.5일)
-- [ ] Vite + React + TypeScript + Tailwind 프로젝트 생성
-- [ ] Zustand 스토어 골격, 폴더 구조, 타입 정의 파일
-- [ ] CLAUDE.md 배치 및 게임 상수 파일(`constants.ts`) 작성
+### Milestone 0: 프로젝트 셋업 (0.5일) — ✅ 완료
+- [x] Vite + React + TypeScript + Tailwind 프로젝트 생성
+- [x] Zustand 스토어 골격, 폴더 구조, 타입 정의 파일
+- [x] CLAUDE.md 배치 및 게임 상수 파일(`constants.ts`) 작성
+- [x] 시드 RNG(`utils/rng.ts`) + Vitest 세팅
+- [x] engine/ 파일 골격 및 함수 시그니처 (구현은 M2~M5)
 
-### Milestone 1: 데이터 모델 & 게임 상태 (1일)
-- [ ] `Employee`, `CompanyState`, `GameState` 타입 및 초기 데이터 (직원 10명 프리셋)
-- [ ] 세이브/로드 (localStorage)
-- [ ] 디버그 패널 (숨김 스탯 확인용, 개발 모드 전용)
+### Milestone 1: 데이터 모델 & 게임 상태 (1일) — ✅ 완료
+- [x] `Employee`, `CompanyState`, `GameState` 타입 및 초기 데이터 (직원 10명 프리셋)
+- [x] 공개/숨김 스탯 타입 분리 (`PublicEmployeeView`)
+- [x] 세이브/로드 (localStorage, zustand persist) + 새 게임/이어하기 판별
+- [x] 디버그 패널 (숨김 스탯 확인용, 개발 모드 전용)
+- [x] 직원 카드 대시보드 뼈대 (공개 스탯만 표시)
 
-### Milestone 2: 인사평가 페이즈 (1~2일)
-- [ ] 직원 목록 대시보드 UI (카드형)
-- [ ] 평가 등급 부여 UI + 평가 반응 로직
-- [ ] 면담 대사 시스템 (성격 유형별 반응 테이블)
+### Milestone 2: 인사평가 페이즈 (1~2일) — ✅ 완료
+- [x] 직원 목록 대시보드 UI (카드형) — M1 에서 선행 완료
+- [x] 평가 등급 부여 UI + 평가 반응 로직 (`engine/evaluation.ts`, Vitest 포함)
+- [x] 면담 대사 시스템 (성격 유형별 반응 테이블, `data/dialogues/evaluationDialogues.ts`)
+- [x] 페이즈 전환: 전원 평가 완료 시 연봉협상으로 이동 (M3 전까지는 자리표시자)
 
-### Milestone 3: 연봉협상 페이즈 (2~3일) ★ 핵심
-- [ ] 협상 대화 UI (선택지 + 라운드 진행)
-- [ ] 협상 엔진: 직원 내부 상태 → 수락/거절/역제안 판정 로직
-- [ ] 블러핑/힌트 시스템
-- [ ] 협상 결과 → 스탯 반영
+### Milestone 3: 연봉협상 페이즈 (2~3일) ★ 핵심 — ✅ 완료
+- [x] 협상 엔진: 직원 내부 상태 → 수락/거절/역제안 판정 로직 (`engine/negotiation.ts`, Vitest 24종)
+- [x] 블러핑/힌트 시스템 (bluffer 만 거짓 타사 오퍼, 다른 성격은 시장가치로 진위 판정)
+- [x] 협상 대화 UI (카드 6종 + 라운드 히스토리, `components/negotiation/`)
+- [x] 협상 결과 → 스탯 반영 (합의/결렬 시 신뢰·만족도, `yearProgress.settledRaises`/`failedNegotiationIds`)
+- 플레이테스트로 발견한 밸런스 버그 수정: 숫자 없는 카드(pressure 등)만으로는
+  라운드가 남아있는 한 결렬되지 않도록 수정 (실제 offerRaise 저평가만 결렬 사유가 됨)
 
-### Milestone 4: 연봉책정 & 재무 (1일)
-- [ ] 인건비 시뮬레이터 UI, 예산 검증
-- [ ] 형평성/소문 이벤트 로직
+### Milestone 4: 연봉책정 & 재무 (1일) — ✅ 완료
+- [x] 인건비 시뮬레이터 UI, 예산 검증 (`components/salary/SalaryPhase.tsx`)
+- [x] 형평성/소문 이벤트 로직 (`engine/finance.ts` `applyEquityRumor`, Vitest 14종)
+- 결정: 인상률은 "다음 해부터" 반영 — 연봉책정에서는 salary 를 직접 바꾸지 않고
+  예산 검증(다음 해 예상 인건비 vs 예상 매출) 미리보기만 제공, 예산 초과해도
+  확정은 항상 허용(경고만).
+- 결정: `INITIAL_REVENUE` 를 `calcRevenue` 실계산값(55,036)으로 정합 — 손계산
+  추정치(55,000)와의 오차 제거, 회귀 테스트로 고정.
 
-### Milestone 5: 퇴사방어 & 연말 정산 (1~2일)
-- [ ] 사직 이벤트 트리거 및 카운터오퍼 미니 협상
-- [ ] 연쇄 퇴사 로직, 신규 채용 이벤트
-- [ ] 연말 리포트 화면, 다음 해로 이월
+### Milestone 5: 퇴사방어 & 연말 정산 (1~2일) — ✅ 완료 (MVP 루프 완성)
+- [x] 사직 이벤트 트리거 및 카운터오퍼 미니 협상 (`engine/retention.ts`)
+  — 임계치(60) 이상 면담 요청(카운터오퍼/설득/방치), 즉시결렬 임계치(85)
+  이상은 되돌릴 수 없는 사직서
+- [x] 연쇄 퇴사 로직 (`applyOverload`, 퇴사자 1명당 남은 재직자 performance/
+  satisfaction 하락), 신규 채용 이벤트 (`generateCandidates`, 신입/경력직
+  비교 후 선택)
+- [x] 연말 리포트 화면(`YearEndReportScreen`), 다음 해로 이월(`advanceToNextYear`)
+  — 인상률 반영, 다음 해 성과 재산출(skill×0.6+satisfaction×0.3+노이즈),
+  근속연수 갱신, 평판 반영
+- [x] 게임오버 판정(`checkGameOver`) + `GameOverScreen` — 자금<0 또는
+  재직 인원<4
+- **1년차 인사평가 → 협상 → 연봉책정 → 퇴사방어 → 연말정산 → 2년차** 전체
+  루프가 실제로 돈다 (Playwright 로 결렬/합의/퇴사/채용/파산 시나리오 전부
+  플레이해 수치 검증 완료)
+- 알려진 갭(TODO): 퇴사방어 카운터오퍼로 즉시 오른 연봉은 `lastRaiseRate`
+  (작년 인상률 표시)에 반영되지 않는다 — 그 필드는 정기 협상 결과만 추적.
+  실제 연봉엔 정확히 반영되지만 UI 상 "작년 인상률 0%인데 연봉은 올랐다"로
+  보일 수 있음. 다음 세션에서 판단 필요.
 
-### Milestone 6: 밸런싱 & 폴리싱 (지속)
-- [ ] 5년 플레이 시뮬레이션으로 수치 밸런싱
-- [ ] 게임오버/엔딩 조건 (3~5개 분기)
-- [ ] 사운드/애니메이션 등 감성 요소 (선택)
+### Milestone 6: 밸런싱 & 폴리싱 (지속) — 진행 중
+- [x] 5년 플레이 시뮬레이션으로 수치 밸런싱 (`scripts/simulate.ts`, `npm run simulate`)
+  — 정책 3종(짠돌이/무난이/통큰사장) × 300시드로 REVENUE_PER_POINT 를
+  0.9→1.2 로 조정 (0.9 에서는 어떤 정책도 5년 생존 불가능했음). 나머지
+  TODO(balance) 항목(TRUST_DROP_PER_GAP, RETENTION 가중치, REJECT_GAP_BASE
+  등)은 계속 이 스크립트로 검증하며 다듬어갈 것 — "지속" 마일스톤이라
+  한 번에 다 끝내지 않는다.
+- [x] 게임오버/엔딩 조건 (3~5개 분기) — 사용자 확인: 승리 엔딩 없이 실패
+  엔딩만 3종(파산/인원부족/평판붕괴)으로 구성.
+- [ ] 사운드/애니메이션 등 감성 요소 (선택) — 아직 미착수, 우선순위 낮음.
 
 ### Post-MVP 확장 후보 (MVP 완성 후)
 - 사내 정치(파벌), 구조조정 이벤트, 복리후생 예산 배분, 블랙기업 지수 & 언론/노동청 이벤트, 잡플래닛류 리뷰 시스템

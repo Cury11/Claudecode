@@ -71,11 +71,13 @@
 - [x] 면담 대사 시스템 (성격 유형별 반응 테이블, `data/dialogues/evaluationDialogues.ts`)
 - [x] 페이즈 전환: 전원 평가 완료 시 연봉협상으로 이동 (M3 전까지는 자리표시자)
 
-### Milestone 3: 연봉협상 페이즈 (2~3일) ★ 핵심
-- [ ] 협상 대화 UI (선택지 + 라운드 진행)
-- [ ] 협상 엔진: 직원 내부 상태 → 수락/거절/역제안 판정 로직
-- [ ] 블러핑/힌트 시스템
-- [ ] 협상 결과 → 스탯 반영
+### Milestone 3: 연봉협상 페이즈 (2~3일) ★ 핵심 — ✅ 완료
+- [x] 협상 엔진: 직원 내부 상태 → 수락/거절/역제안 판정 로직 (`engine/negotiation.ts`, Vitest 24종)
+- [x] 블러핑/힌트 시스템 (bluffer 만 거짓 타사 오퍼, 다른 성격은 시장가치로 진위 판정)
+- [x] 협상 대화 UI (카드 6종 + 라운드 히스토리, `components/negotiation/`)
+- [x] 협상 결과 → 스탯 반영 (합의/결렬 시 신뢰·만족도, `yearProgress.settledRaises`/`failedNegotiationIds`)
+- 플레이테스트로 발견한 밸런스 버그 수정: 숫자 없는 카드(pressure 등)만으로는
+  라운드가 남아있는 한 결렬되지 않도록 수정 (실제 offerRaise 저평가만 결렬 사유가 됨)
 
 ### Milestone 4: 연봉책정 & 재무 (1일)
 - [ ] 인건비 시뮬레이터 UI, 예산 검증

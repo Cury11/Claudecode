@@ -30,6 +30,14 @@ export type EmploymentStatus = 'active' | 'resigned';
 /** 인사평가 등급. */
 export type EvaluationGrade = 'S' | 'A' | 'B' | 'C' | 'D';
 
+/**
+ * 부여된 등급이 직원의 자기 인식(성과 점수) 대비 어땠는가.
+ * - underrated: 자기 인식보다 낮은 등급 (부당하다고 느낌)
+ * - fair: 자기 인식과 일치
+ * - generous: 자기 인식보다 높은 등급 (후하다고 느낌)
+ */
+export type EvaluationReactionType = 'underrated' | 'fair' | 'generous';
+
 /** 플레이어에게 공개되는 스탯. UI 는 이 형태만 받는다. */
 export interface EmployeePublicStats {
   id: string;

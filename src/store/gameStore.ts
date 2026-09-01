@@ -3,6 +3,7 @@ import { createJSONStorage, persist } from 'zustand/middleware';
 
 import { SAVE_KEY, SAVE_VERSION } from '../data/constants';
 import { applyEvaluation, type EvaluationOutcome } from '../engine/evaluation';
+import { applyEquityRumor } from '../engine/finance';
 import { playRound, settleNegotiation, startNegotiation } from '../engine/negotiation';
 import type { EvaluationGrade } from '../types/employee';
 import type { GamePhase, GameState } from '../types/game';
@@ -46,6 +47,13 @@ export interface GameStore {
   playNegotiationCard: (card: NegotiationCard) => NegotiationRoundResult | null;
   /** 협상 결과 확인 후 activeNegotiation 을 비운다 (다음 직원으로 넘어가기 위함). */
   endNegotiationSession: () => void;
+
+  /**
+   * 연봉책정 확정. 형평성 소문 이벤트를 굴리고 퇴사방어 페이즈로 넘어간다.
+   * 실제 salary 필드는 여기서 바뀌지 않는다 — 인상률은 "다음 해부터" 반영되므로
+   * 진짜 적용은 M5 의 연도 전환에서 처리한다.
+   */
+  confirmSalaries: () => void;
 }
 
 export const useGameStore = create<GameStore>()(
@@ -167,6 +175,24 @@ export const useGameStore = create<GameStore>()(
 
       endNegotiationSession: () => {
         set({ activeNegotiation: null });
+      },
+
+      confirmSalaries: () => {
+        const { game } = get();
+        if (!game) return;
+
+        // 결렬(또는 아직 협상하지 않은) 직원은 0% 로 취급해 평균 계산에 포함한다.
+        const raises: Record<string, number> = {};
+        for (const e of game.employees) {
+          if (e.status !== 'active') continue;
+          raises[e.id] = game.yearProgress.settledRaises[e.id] ?? 0;
+        }
+
+        const rng = createRng(game.rngSeed);
+        const employees = applyEquityRumor(game.employees, raises, rng);
+
+        set({ game: { ...game, rngSeed: rng.getState(), employees } });
+        get().advancePhase();
       },
     }),
     {

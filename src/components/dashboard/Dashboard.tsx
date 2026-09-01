@@ -3,6 +3,7 @@ import PhaseComingSoon from './PhaseComingSoon';
 import PhaseTracker from './PhaseTracker';
 import DebugPanel from '../debug/DebugPanel';
 import EvaluationPhase from '../evaluation/EvaluationPhase';
+import NegotiationPhase from '../negotiation/NegotiationPhase';
 import { useGameStore } from '../../store/gameStore';
 import { PHASE_LABEL } from '../../types/game';
 
@@ -34,6 +35,8 @@ export default function Dashboard({ onExitToTitle }: { onExitToTitle: () => void
 
       {phase === 'evaluation' ? (
         <EvaluationPhase />
+      ) : phase === 'negotiation' ? (
+        <NegotiationPhase />
       ) : phase ? (
         <PhaseComingSoon phase={phase} />
       ) : null}

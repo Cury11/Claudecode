@@ -3,9 +3,11 @@ import { createJSONStorage, persist } from 'zustand/middleware';
 
 import { SAVE_KEY, SAVE_VERSION } from '../data/constants';
 import { applyEvaluation, type EvaluationOutcome } from '../engine/evaluation';
+import { playRound, settleNegotiation, startNegotiation } from '../engine/negotiation';
 import type { EvaluationGrade } from '../types/employee';
 import type { GamePhase, GameState } from '../types/game';
 import { PHASE_ORDER } from '../types/game';
+import type { NegotiationCard, NegotiationRoundResult, NegotiationSession } from '../types/negotiation';
 import { createRng } from '../utils/rng';
 import { createInitialGameState, generateSeed } from './initialState';
 
@@ -14,6 +16,11 @@ export interface GameStore {
   game: GameState | null;
   /** localStorage 복원이 끝났는지. UI 가 깜빡이지 않도록 이 값을 기다린다. */
   hydrated: boolean;
+  /**
+   * 진행 중인 협상 세션. 새로고침 시 저장되지 않는다 (partialize 가 game 만 저장) —
+   * 협상 중 새로고침하면 해당 직원과의 협상은 처음부터 다시 시작해야 한다.
+   */
+  activeNegotiation: NegotiationSession | null;
 
   startNewGame: (seed?: number) => void;
   /** 세이브를 지우고 타이틀 상태로 되돌린다. */
@@ -29,6 +36,16 @@ export interface GameStore {
    * (등급 확정 후 재평가로 스탯을 반복 조작하는 것을 막기 위함).
    */
   evaluateEmployee: (employeeId: string, grade: EvaluationGrade) => EvaluationOutcome | null;
+
+  /**
+   * 직원과의 협상을 시작해 activeNegotiation 에 세션을 올린다.
+   * 이미 이번 해에 협상을 마친 직원이면 아무 것도 하지 않는다.
+   */
+  beginNegotiation: (employeeId: string) => void;
+  /** 협상 카드를 낸다. activeNegotiation 이 없거나 이미 settled 면 null. */
+  playNegotiationCard: (card: NegotiationCard) => NegotiationRoundResult | null;
+  /** 협상 결과 확인 후 activeNegotiation 을 비운다 (다음 직원으로 넘어가기 위함). */
+  endNegotiationSession: () => void;
 }
 
 export const useGameStore = create<GameStore>()(
@@ -36,6 +53,7 @@ export const useGameStore = create<GameStore>()(
     (set, get) => ({
       game: null,
       hydrated: false,
+      activeNegotiation: null,
 
       startNewGame: (seed) => {
         set({ game: createInitialGameState(seed ?? generateSeed()) });
@@ -83,6 +101,72 @@ export const useGameStore = create<GameStore>()(
         });
 
         return outcome;
+      },
+
+      beginNegotiation: (employeeId) => {
+        const { game } = get();
+        if (!game) return;
+        // 이미 이번 해에 합의했거나 결렬된 직원은 다시 협상할 수 없다.
+        if (game.yearProgress.settledRaises[employeeId] !== undefined) return;
+        if (game.yearProgress.failedNegotiationIds.includes(employeeId)) return;
+
+        const employee = game.employees.find((e) => e.id === employeeId);
+        if (!employee) return;
+
+        const rng = createRng(game.rngSeed);
+        const session = startNegotiation(employee, rng);
+
+        set({
+          game: { ...game, rngSeed: rng.getState() },
+          activeNegotiation: session,
+        });
+      },
+
+      playNegotiationCard: (card) => {
+        const { game, activeNegotiation } = get();
+        if (!game || !activeNegotiation || activeNegotiation.settled) return null;
+
+        const employee = game.employees.find((e) => e.id === activeNegotiation.employeeId);
+        if (!employee) return null;
+
+        const rng = createRng(game.rngSeed);
+        const { session, employee: updatedEmployee, result } = playRound(
+          activeNegotiation,
+          employee,
+          card,
+          rng,
+        );
+
+        // 이번 라운드로 세션이 끝났다면(합의/결렬) 최종 스탯 보정까지 한 번에 반영한다.
+        const finalEmployee = session.settled ? settleNegotiation(session, updatedEmployee) : updatedEmployee;
+
+        const employees = game.employees.map((e) => (e.id === employee.id ? finalEmployee : e));
+        const yearProgress = session.settled
+          ? {
+              ...game.yearProgress,
+              ...(session.outcome === 'accepted' && session.agreedRaise !== undefined
+                ? {
+                    settledRaises: {
+                      ...game.yearProgress.settledRaises,
+                      [employee.id]: session.agreedRaise,
+                    },
+                  }
+                : {
+                    failedNegotiationIds: [...game.yearProgress.failedNegotiationIds, employee.id],
+                  }),
+            }
+          : game.yearProgress;
+
+        set({
+          game: { ...game, rngSeed: rng.getState(), employees, yearProgress },
+          activeNegotiation: session,
+        });
+
+        return result;
+      },
+
+      endNegotiationSession: () => {
+        set({ activeNegotiation: null });
       },
     }),
     {

@@ -2,9 +2,11 @@ import { create } from 'zustand';
 import { createJSONStorage, persist } from 'zustand/middleware';
 
 import { SAVE_KEY, SAVE_VERSION } from '../data/constants';
+import { applyEvaluation, type EvaluationOutcome } from '../engine/evaluation';
 import type { EvaluationGrade } from '../types/employee';
 import type { GamePhase, GameState } from '../types/game';
 import { PHASE_ORDER } from '../types/game';
+import { createRng } from '../utils/rng';
 import { createInitialGameState, generateSeed } from './initialState';
 
 export interface GameStore {
@@ -21,16 +23,17 @@ export interface GameStore {
   /** 다음 페이즈로. 연말정산 다음 해 이월은 M5 에서 붙인다. */
   advancePhase: () => void;
 
-  /** 인사평가 등급 기록 (판정 로직은 M2 의 engine/evaluation). */
-  setGrade: (employeeId: string, grade: EvaluationGrade) => void;
-
-  /** 시드 RNG 소비 후 상태를 되돌려 저장한다. 재현성 유지용. */
-  commitRngSeed: (seed: number) => void;
+  /**
+   * 인사평가 등급을 부여하고 engine/evaluation 판정을 즉시 반영한다.
+   * 이미 이번 해에 평가된 직원이면 아무 것도 하지 않고 null 을 반환한다
+   * (등급 확정 후 재평가로 스탯을 반복 조작하는 것을 막기 위함).
+   */
+  evaluateEmployee: (employeeId: string, grade: EvaluationGrade) => EvaluationOutcome | null;
 }
 
 export const useGameStore = create<GameStore>()(
   persist(
-    (set) => ({
+    (set, get) => ({
       game: null,
       hydrated: false,
 
@@ -55,24 +58,31 @@ export const useGameStore = create<GameStore>()(
         });
       },
 
-      setGrade: (employeeId, grade) => {
-        set((s) =>
-          s.game
-            ? {
-                game: {
-                  ...s.game,
-                  yearProgress: {
-                    ...s.game.yearProgress,
-                    grades: { ...s.game.yearProgress.grades, [employeeId]: grade },
-                  },
-                },
-              }
-            : s,
-        );
-      },
+      evaluateEmployee: (employeeId, grade) => {
+        const { game } = get();
+        if (!game) return null;
+        // 이번 해에 이미 등급을 받았다면 재평가로 스탯을 반복 조작할 수 없다.
+        if (game.yearProgress.grades[employeeId] !== undefined) return null;
 
-      commitRngSeed: (seed) => {
-        set((s) => (s.game ? { game: { ...s.game, rngSeed: seed >>> 0 } } : s));
+        const employee = game.employees.find((e) => e.id === employeeId);
+        if (!employee) return null;
+
+        const rng = createRng(game.rngSeed);
+        const outcome = applyEvaluation(employee, grade, rng);
+
+        set({
+          game: {
+            ...game,
+            rngSeed: rng.getState(),
+            employees: game.employees.map((e) => (e.id === employeeId ? outcome.employee : e)),
+            yearProgress: {
+              ...game.yearProgress,
+              grades: { ...game.yearProgress.grades, [employeeId]: grade },
+            },
+          },
+        });
+
+        return outcome;
       },
     }),
     {

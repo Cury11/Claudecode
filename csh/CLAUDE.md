@@ -77,12 +77,15 @@ DPAPI 호출부만 `OperatingSystem.IsWindows()` 로 가드하면 Linux 에서�
 # 최초 1회
 apt-get update && apt-get install -y dotnet-sdk-10.0
 
+# 아래는 전부 csh/ 안에서 실행한다 (global.json 탐색 때문)
+cd csh
+
 # 로직만 빠르게 (WPF 제외)
-dotnet build csh/CSH.NoWpf.slnf
-dotnet test  --project csh/tests/Csh.Terminal.Tests/Csh.Terminal.Tests.csproj
+dotnet build CSH.NoWpf.slnf
+dotnet test  --project tests/Csh.Terminal.Tests/Csh.Terminal.Tests.csproj
 
 # WPF 포함 전체 컴파일 검증
-dotnet build csh/CSH.sln
+dotnet build CSH.sln
 ```
 
 다만 **실행 시 동작(렌더링 결과, 성능, 한글 IME)은 여기서 확인할 수 없다.**
@@ -118,22 +121,27 @@ UI 검증이 어려운 만큼 **로직은 최대한 ViewModel 과 Core 로 내�
 
 ## 8. 빌드 / 실행
 
+> ⚠️ **`dotnet test` 는 반드시 `csh/` 안에서 실행할 것.** `global.json`(테스트 러너 지정)은
+> *현재 작업 디렉터리*에서 위로 올라가며 찾기 때문에, 저장소 루트에서 돌리면 구식 VSTest 모드로
+> 떨어져 `--project` 를 모르는 스위치라며 실패한다. CI 도 같은 이유로 `working-directory: csh` 를 쓴다.
+
 ```bash
-# Linux 작업공간
-dotnet build csh/CSH.NoWpf.slnf
-dotnet test  --project csh/tests/Csh.Terminal.Tests/Csh.Terminal.Tests.csproj
+# Linux 작업공간 (csh/ 안에서)
+cd csh
+dotnet build CSH.NoWpf.slnf
+dotnet test  --project tests/Csh.Terminal.Tests/Csh.Terminal.Tests.csproj
 
 # 실서버 접속 확인 + 테스트 픽스처 만들기
-CSH_PROBE_PASSWORD=... dotnet run --project csh/tools/Csh.ShellProbe -- \
+CSH_PROBE_PASSWORD=... dotnet run --project tools/Csh.ShellProbe -- \
   connect --host 서버 --user 계정 --out dump.bin --seconds 10 --accept-new
-dotnet run --project csh/tools/Csh.ShellProbe -- replay --in dump.bin
+dotnet run --project tools/Csh.ShellProbe -- replay --in dump.bin
 
 # Windows
-dotnet build csh/CSH.sln
-dotnet run --project csh/src/Csh.App
+dotnet build CSH.sln
+dotnet run --project src/Csh.App
 
 # 포터블 단일 exe (트리밍은 WPF 미지원이라 쓰지 않는다)
-dotnet publish csh/src/Csh.App -c Release -r win-x64 --self-contained true \
+dotnet publish src/Csh.App -c Release -r win-x64 --self-contained true \
   -p:PublishSingleFile=true -p:EnableCompressionInSingleFile=true -p:PublishReadyToRun=true
 ```
 

@@ -1,0 +1,14 @@
+{
+  "solution": {
+    "path": "CSH.sln",
+    "projects": [
+      "src\\Csh.Core\\Csh.Core.csproj",
+      "src\\Csh.Data\\Csh.Data.csproj",
+      "src\\Csh.Terminal\\Csh.Terminal.csproj",
+      "tests\\Csh.Core.Tests\\Csh.Core.Tests.csproj",
+      "tests\\Csh.Data.Tests\\Csh.Data.Tests.csproj",
+      "tests\\Csh.Terminal.Tests\\Csh.Terminal.Tests.csproj",
+      "tools\\Csh.ShellProbe\\Csh.ShellProbe.csproj"
+    ]
+  }
+}

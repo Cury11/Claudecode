@@ -1,0 +1,20 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!--
+    net10.0-windows 가 아니라 net10.0 인 것은 의도적이다.
+    DPAPI 호출부만 OperatingSystem.IsWindows() 로 가드하면 Linux 작업공간에서도 빌드/테스트가 된다.
+  -->
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="System.Security.Cryptography.ProtectedData" />
+    <PackageReference Include="Microsoft.Extensions.Logging.Abstractions" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\Csh.Core\Csh.Core.csproj" />
+  </ItemGroup>
+
+</Project>

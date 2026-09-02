@@ -1,0 +1,39 @@
+<Window x:Class="Csh.App.MainWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:controls="clr-namespace:Csh.App.Controls"
+        Title="CSH — 터미널 렌더러 프로토타입 (M0)"
+        Width="1200"
+        Height="760"
+        Background="#1E1E1E">
+
+    <DockPanel>
+        <StackPanel DockPanel.Dock="Top"
+                    Orientation="Horizontal"
+                    Background="#252526"
+                    Margin="0"
+                    Height="36">
+            <Button x:Name="SampleButton"
+                    Content="샘플 출력"
+                    Margin="8,6"
+                    Padding="10,2"
+                    Click="OnSampleClick" />
+            <Button x:Name="FloodButton"
+                    Content="대량 출력 (6MB)"
+                    Margin="0,6,8,6"
+                    Padding="10,2"
+                    Click="OnFloodClick" />
+            <Button x:Name="BenchmarkButton"
+                    Content="렌더 벤치마크 (200x50)"
+                    Margin="0,6,8,6"
+                    Padding="10,2"
+                    Click="OnBenchmarkClick" />
+            <TextBlock x:Name="StatusText"
+                       VerticalAlignment="Center"
+                       Foreground="#CCCCCC"
+                       Text="준비됨" />
+        </StackPanel>
+
+        <controls:TerminalControl x:Name="Terminal" />
+    </DockPanel>
+</Window>

@@ -119,14 +119,14 @@ jobs:
             Format-Table -AutoSize
 
       - name: 포터블 exe 업로드
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v5
         with:
           name: CSH-portable-win-x64
           path: csh/publish/portable/
           retention-days: 14
 
       - name: 경량 배포본 업로드
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v5
         with:
           name: CSH-framework-dependent-win-x64
           path: csh/publish/framework-dependent/

@@ -155,7 +155,7 @@ dotnet publish src/Csh.App -c Release -r win-x64 --self-contained true \
 | 키 입력 → 화면 반영 (로컬망) | < 30ms | 미측정 |
 | 200x50 전체 갱신 | < 5ms/프레임 | 미측정 (M0 게이트) |
 | VT 파싱 처리량 | — | **11.7 MB/s** (6.2MB 로그, Release, 스크롤백 포함) |
-| 포터블 exe (압축) | < 100MB | 미측정 |
+| 포터블 exe (압축) | < 100MB | **약 70MB** (CI artifact zip 기준) ✅ |
 
 ## 10. 작업 방식
 

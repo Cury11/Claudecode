@@ -171,6 +171,7 @@ public interface ITerminalEmulator
 - [x] `csh/` 스캐폴딩: 솔루션, 4개 프로젝트, 테스트 3개, `Directory.Build.props`, `Directory.Packages.props`, `.editorconfig`
 - [x] `CSH.NoWpf.slnf` 작성 → Linux에서 `dotnet build csh/CSH.NoWpf.slnf` 성공 확인
 - [x] GitHub Actions 워크플로: `ubuntu-latest`(Core/Terminal/Data 테스트) + `windows-latest`(전체 빌드·테스트·포터블 exe artifact 업로드)
+  - 두 잡 모두 green. 테스트 43개 통과, 포터블 exe(약 70MB)와 경량 배포본(3.4MB) artifact 생성 확인.
 - [x] **스파이크 A**: `Csh.ShellProbe`로 SSH.NET 2026.0.0 실접속 → ShellStream 읽기/쓰기/`ChangeWindowSize` 실동작 확인 (Linux에서 실행 가능)
   - 코드/API 확인 완료 (`ChangeWindowSize` 가 2026.0.0 에 실재함을 SSH.NET XML 문서로 검증). **실서버 접속 확인은 사용자 환경에서 1회 필요.**
 - [x] **스파이크 B**: 최소 VT 서브셋(문자·개행·SGR 색·커서 이동)만 구현한 뒤 GlyphRun 렌더러 프로토타입 → 스크롤 성능 측정

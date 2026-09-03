@@ -175,16 +175,21 @@ public interface ITerminalEmulator
 - [x] **스파이크 A**: `Csh.ShellProbe`로 SSH.NET 2026.0.0 실접속 → ShellStream 읽기/쓰기/`ChangeWindowSize` 실동작 확인 (Linux에서 실행 가능)
   - 코드/API 확인 완료 (`ChangeWindowSize` 가 2026.0.0 에 실재함을 SSH.NET XML 문서로 검증). **실서버 접속 확인은 사용자 환경에서 1회 필요.**
 - [x] **스파이크 B**: 최소 VT 서브셋(문자·개행·SGR 색·커서 이동)만 구현한 뒤 GlyphRun 렌더러 프로토타입 → 스크롤 성능 측정
-- [ ] **게이트 판정**: 200×50 그리드 전체 갱신이 프레임당 5ms 이내인가? 미달 시 `WriteableBitmap` 글리프 아틀라스 → `D3DImage` 순으로 대안 검토 후 진행
+- [x] **게이트 판정**: 200×50 그리드 전체 갱신이 프레임당 5ms 이내인가? → **통과 (2026-09-03 사용자 확인)** 미달 시 `WriteableBitmap` 글리프 아틀라스 → `D3DImage` 순으로 대안 검토 후 진행
   - 측정은 Windows 에서만 가능하다. CI artifact 의 `CSH.exe` 를 실행해 **[렌더 벤치마크 (200x50)]** 버튼을 누르면 평균/p95 가 상태바에 나온다.
   - 참고로 VT 파싱 처리량은 Linux 에서 이미 측정했다: **11.7 MB/s** (6.2MB 로그, Release, 스크롤백 포함).
 
 ### M1 — 도메인 & 저장소 (약 1주)
-- [ ] `Csh.Core`: `SessionProfile`, `ConnectionState`, `ISshConnection`/`Factory`, `SshNetConnection`, 재연결 정책
-- [ ] `Csh.Core`: `IHostKeyVerifier` + known_hosts 기반 TOFU 판정 로직
-- [ ] `Csh.Data`: 프로필 JSON 저장소, `ISecretProtector`(`DpapiSecretProtector` / `AesMasterKeyProtector`), known_hosts 파일 저장소
-- [ ] DI 부트스트랩(`Microsoft.Extensions.DependencyInjection`), Serilog 파일 로깅 + **비밀정보 마스킹 정책**
-- [ ] 테스트: 연결 상태 전이, 프로필 직렬화 라운드트립, 암호화 저장 왕복(Linux에서는 AES 구현으로 검증), known_hosts 매칭/변경 감지
+- [x] `Csh.Core`: `SessionProfile`, `ConnectionState`, `ISshConnection`/`Factory`, `SshNetConnection`, 재연결 정책
+  - 앞의 넷은 M0 스파이크 A 에서 완료. M1 에서 `ReconnectPolicy`/`ConnectionOptions` 추가 (실제 재시도 루프 배선은 M5).
+- [x] `Csh.Core`: `IHostKeyVerifier` + known_hosts 기반 TOFU 판정 로직
+  - 로컬 OpenSSH 서버로 실검증: 최초 접속 저장 → 재접속 무프롬프트 → **호스트키 교체 시 차단** 확인.
+- [x] `Csh.Data`: 프로필 JSON 저장소, `ISecretProtector`(DPAPI / AES-GCM), known_hosts 파일 저장소
+  - `ssh-keygen -F` 가 CSH 가 쓴 known_hosts 를 읽는 것을 확인 (그 과정에서 BOM 버그를 잡음).
+- [x] DI 부트스트랩(`Microsoft.Extensions.DependencyInjection`), Serilog 파일 로깅 + **비밀정보 마스킹 정책**
+  - 마스킹은 `SshCredentials.ToString()` 과 Serilog destructuring 정책 두 겹. 컨테이너 해석도 테스트로 검증.
+- [x] 테스트: 연결 상태 전이, 프로필 직렬화 라운드트립, 암호화 저장 왕복(Linux에서는 AES 구현으로 검증), known_hosts 매칭/변경 감지
+  - 총 131개 (Terminal 34 / Core 31 / Data 66). Data 의 1개는 DPAPI 테스트라 Linux 에서는 건너뛴다. CI 의 Csh.Data 스텝도 되살렸다.
 
 ### M2 — 터미널 엔진 ★핵심 (1.5~2주)
 - [ ] `Utf8Decoder` — 청크 경계에 걸친 부분 시퀀스 처리
@@ -211,6 +216,9 @@ public interface ITerminalEmulator
 - [ ] 더블클릭 → 새 탭 연결, 탭 닫기/재연결, 연결 상태 표시
 - [ ] 호스트키 최초 접속 확인 다이얼로그 / 변경 시 경고
 - [ ] 상태바(접속 수, 연결 상태), **다중 동시 접속 실사용 테스트**
+
+> **M1 에서 의도적으로 남긴 것**: 자동 재연결 루프 배선(M5), 호스트키·자격증명 프롬프트의 WPF 구현(M4),
+> 마스터 패스워드 모드의 UI 노출(M5~M6). 구현체는 있으나 화면에 연결하지 않았다.
 
 ### M5 — Phase 2 기능 (약 1주)
 - [ ] SSH 키 인증(개인키 파일 + 패스프레이즈), OpenSSH/Pageant agent 연동 검토

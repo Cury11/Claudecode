@@ -114,8 +114,10 @@ UI 검증이 어려운 만큼 **로직은 최대한 ViewModel 과 Core 로 내�
 - **파일 하나에 주요 타입 하나** (작은 부속 타입은 같은 파일 허용)
 - `Csh.Core` / `Csh.Terminal` 의 로직에는 xunit 테스트를 붙인다. 경계값 위주로, 과하게 만들지 말 것
 - **문자열 리터럴에 raw ESC(0x1B) 바이트를 넣지 말 것.** 반드시 `\u001b` 로 쓴다 (보이지 않아 디버깅이 지옥이 된다)
-- 로그 메시지는 `Csh.Core/Logging.cs` 처럼 `[LoggerMessage]` 로 한 곳에 모은다 —
-  "비밀정보가 로그에 새지 않는가"를 그 파일만 보고 감사할 수 있어야 한다
+- 로그 메시지는 `Csh.Core/Logging.cs`, `Csh.Data/DataLog.cs` 처럼 `[LoggerMessage]` 로 한 곳에 모은다 —
+  "비밀정보가 로그에 새지 않는가"를 그 파일들만 보고 감사할 수 있어야 한다
+- **비밀을 담는 타입에는 `ToString()` 을 재정의해 값을 가린다.** record 의 자동 ToString 은
+  모든 속성을 찍으므로 로그 한 줄로 비밀번호가 샌다 (`SshCredentials` 참고)
 - 커밋 단위: 작업 항목 하나 = 커밋 하나. 커밋 메시지는 한국어, **무엇을/왜** 위주
 - UI 텍스트는 전부 한국어
 
@@ -164,7 +166,19 @@ dotnet publish src/Csh.App -c Release -r win-x64 --self-contained true \
 - 지원하는 이스케이프 시퀀스를 늘렸으면 `docs/vt-support-matrix.md` 를 함께 갱신한다
 - 불확실한 판단(수치, 기본값 등)은 임의로 확장하지 말고 상수로 빼고 `TODO(M?)` 주석을 남긴 뒤 사용자에게 질문한다
 
-## 11. 미결정 사항
+## 11. 저장 위치와 파일 (M1 확정)
+
+| 파일 | 내용 |
+|---|---|
+| `sessions.json` | 세션 프로필. **비밀정보 없음** — 백업·공유 가능 |
+| `credentials.json` | 보호된 비밀 토큰 (`csh1:dpapi:...` / `csh1:aesgcm:...`) |
+| `known_hosts` | OpenSSH 형식. **BOM 없는 UTF-8 이어야 한다** (있으면 OpenSSH 가 첫 줄을 못 읽는다) |
+| `logs/csh-*.log` | 일 단위 롤링, 14일 보관 |
+
+폴더 위치: exe 옆에 `data/` 나 `csh.portable` 이 있으면 거기, 없으면 `%APPDATA%\CSH`.
+사용자의 `~/.ssh/known_hosts` 는 **읽지도 쓰지도 않는다.**
+
+## 12. 미결정 사항
 
 1. **라이선스** — 오픈소스 공개 여부 및 종류 (MIT 권장, SSH.NET 과 호환)
 2. **코드 서명** — 미서명 시 Windows SmartScreen 경고. 외부 배포하면 M6 에서 결정

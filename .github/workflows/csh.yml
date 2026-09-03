@@ -56,10 +56,8 @@ jobs:
       - name: 테스트 — Csh.Core
         run: dotnet test --project tests/Csh.Core.Tests/Csh.Core.Tests.csproj -c Release --no-build
 
-      # Csh.Data 는 아직 코드가 없어 테스트가 0개다. 테스트가 0개면 러너가 exit 8 로 실패하므로
-      # M1(저장소 구현)에서 첫 테스트가 생길 때 아래 스텝을 되살린다.
-      # - name: 테스트 — Csh.Data
-      #   run: dotnet test --project tests/Csh.Data.Tests/Csh.Data.Tests.csproj -c Release --no-build
+      - name: 테스트 — Csh.Data
+        run: dotnet test --project tests/Csh.Data.Tests/Csh.Data.Tests.csproj -c Release --no-build
 
   windows:
     name: 전체 빌드 및 포터블 exe (Windows)
@@ -86,10 +84,8 @@ jobs:
       - name: 테스트 — Csh.Core
         run: dotnet test --project tests/Csh.Core.Tests/Csh.Core.Tests.csproj -c Release --no-build
 
-      # Csh.Data 는 아직 코드가 없어 테스트가 0개다. 테스트가 0개면 러너가 exit 8 로 실패하므로
-      # M1(저장소 구현)에서 첫 테스트가 생길 때 아래 스텝을 되살린다.
-      # - name: 테스트 — Csh.Data
-      #   run: dotnet test --project tests/Csh.Data.Tests/Csh.Data.Tests.csproj -c Release --no-build
+      - name: 테스트 — Csh.Data
+        run: dotnet test --project tests/Csh.Data.Tests/Csh.Data.Tests.csproj -c Release --no-build
 
       # WPF 는 PublishTrimmed / NativeAOT 를 지원하지 않는다 (SDK 가 WPF 에 대해 트리밍을 비활성화).
       # 대신 ReadyToRun 으로 콜드 스타트를, 단일파일 압축으로 크기를 잡는다.

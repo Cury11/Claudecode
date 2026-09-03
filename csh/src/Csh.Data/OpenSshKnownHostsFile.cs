@@ -113,7 +113,10 @@ public sealed class OpenSshKnownHostsFile(ICshPaths paths, ILogger<OpenSshKnownH
                                        && !await EndsWithNewlineAsync(path, cancellationToken).ConfigureAwait(false);
 
             string text = (needsLeadingNewline ? Environment.NewLine : string.Empty) + line + Environment.NewLine;
-            await File.AppendAllTextAsync(path, text, Encoding.UTF8, cancellationToken).ConfigureAwait(false);
+
+            // BOM 없는 UTF-8 이어야 한다. BOM 이 붙으면 OpenSSH 가 첫 줄을 해석하지 못해
+            // 이 파일을 다른 도구와 주고받는다는 전제가 깨진다 (실제 ssh-keygen -F 로 확인한 사항).
+            await File.AppendAllTextAsync(path, text, AtomicFile.Utf8NoBom, cancellationToken).ConfigureAwait(false);
         }
         finally
         {
@@ -152,7 +155,7 @@ public sealed class OpenSshKnownHostsFile(ICshPaths paths, ILogger<OpenSshKnownH
 
         int lineNumber = 0;
 
-        await foreach (string raw in File.ReadLinesAsync(path, Encoding.UTF8, cancellationToken).ConfigureAwait(false))
+        await foreach (string raw in File.ReadLinesAsync(path, AtomicFile.Utf8NoBom, cancellationToken).ConfigureAwait(false))
         {
             lineNumber++;
             string line = raw.Trim();

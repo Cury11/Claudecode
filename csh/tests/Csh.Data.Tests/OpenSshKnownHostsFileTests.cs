@@ -217,6 +217,22 @@ public class OpenSshKnownHostsFileTests
     }
 
     [Fact]
+    public async Task 파일에_BOM_이_붙지_않는다()
+    {
+        // BOM 이 붙으면 OpenSSH 가 첫 줄을 해석하지 못한다.
+        // 실제로 ssh-keygen -F 가 항목을 못 찾는 것을 확인하고 잡은 버그다.
+        using var workspace = new TempWorkspace();
+        using var store = new OpenSshKnownHostsFile(workspace.Paths);
+
+        await store.TrustAsync(Key(), Ct);
+        byte[] bytes = await File.ReadAllBytesAsync(workspace.Paths.KnownHostsFile, Ct);
+
+        Assert.True(bytes.Length >= 3);
+        Assert.False(bytes[0] == 0xEF && bytes[1] == 0xBB && bytes[2] == 0xBF, "known_hosts 파일에 UTF-8 BOM 이 있으면 안 된다.");
+        Assert.Equal((byte)'w', bytes[0]);
+    }
+
+    [Fact]
     public async Task 비표준_포트를_신뢰하면_대괄호_형식으로_기록된다()
     {
         using var workspace = new TempWorkspace();

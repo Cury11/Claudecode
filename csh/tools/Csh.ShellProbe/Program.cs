@@ -1,6 +1,8 @@
 using System.Diagnostics;
 using System.Text;
 using Csh.Core;
+using Csh.Core.Security;
+using Csh.Data;
 using Csh.Terminal;
 
 namespace Csh.ShellProbe;
@@ -40,6 +42,22 @@ internal static class Program
         {
             return Fail(ex.Message);
         }
+        catch (Renci.SshNet.Common.SshException ex)
+        {
+            // 호스트키 거부, 인증 실패 등. 진단 도구가 스택 트레이스로 죽으면 읽기 어렵다.
+            Console.Error.WriteLine($"SSH 오류: {ex.Message}");
+            return 2;
+        }
+        catch (IOException ex)
+        {
+            Console.Error.WriteLine($"입출력 오류: {ex.Message}");
+            return 2;
+        }
+        catch (OperationCanceledException)
+        {
+            Console.Error.WriteLine("취소되었습니다.");
+            return 130;
+        }
     }
 
     // ── connect ─────────────────────────────────────────────────────────────
@@ -57,7 +75,14 @@ internal static class Program
         };
 
         var credentials = new ConsoleCredentialProvider(options.KeyPath);
-        var verifier = new ConsoleHostKeyVerifier(options.AcceptNewHostKey);
+
+        // 앱과 똑같은 경로를 태운다 — known_hosts 대조 → TOFU 프롬프트 → 저장.
+        CshPaths paths = CshPaths.Resolve(explicitRoot: options.DataRoot);
+        paths.EnsureCreated();
+        Console.Error.WriteLine($"[known_hosts] {paths.KnownHostsFile}");
+
+        using var knownHosts = new OpenSshKnownHostsFile(paths);
+        var verifier = new KnownHostsVerifier(knownHosts, new ConsoleHostKeyPrompt(options.AcceptNewHostKey));
 
         await using var connection = new SshNetConnection(profile, credentials, verifier);
 
@@ -198,7 +223,8 @@ internal static class Program
               --command <명령>     접속 후 보낼 명령 한 줄
               --seconds <초>       수신 시간 (기본 10)
               --cols / --rows      터미널 크기 (기본 100x30)
-              --accept-new         처음 보는 호스트키를 확인 없이 수락 (자동화용)
+              --accept-new         처음 보는 호스트키를 확인 없이 수락하고 저장 (자동화용)
+              --data-root <경로>   known_hosts 등이 들어갈 폴더 (생략 시 앱과 동일 위치)
 
             비밀번호는 환경변수 CSH_PROBE_PASSWORD 로 주거나 실행 중 입력한다.
             """);
@@ -229,6 +255,9 @@ internal sealed record ProbeOptions
     public int Rows { get; init; } = 30;
 
     public bool AcceptNewHostKey { get; init; }
+
+    /// <summary>known_hosts 를 포함한 데이터 폴더. 생략하면 앱과 같은 위치를 쓴다.</summary>
+    public string? DataRoot { get; init; }
 
     public static ProbeOptions Parse(string[] args)
     {
@@ -261,6 +290,7 @@ internal sealed record ProbeOptions
                 "--seconds" => options with { Seconds = int.Parse(value, System.Globalization.CultureInfo.InvariantCulture) },
                 "--cols" => options with { Columns = int.Parse(value, System.Globalization.CultureInfo.InvariantCulture) },
                 "--rows" => options with { Rows = int.Parse(value, System.Globalization.CultureInfo.InvariantCulture) },
+                "--data-root" => options with { DataRoot = value },
                 _ => throw new ArgumentException($"알 수 없는 옵션: {flag}"),
             };
         }
@@ -323,22 +353,33 @@ internal sealed class ConsoleCredentialProvider(string? keyPath) : ICredentialPr
     }
 }
 
-/// <summary>지문을 보여주고 콘솔에서 승인받는 호스트키 검증기 (TOFU 의 최소 형태).</summary>
-internal sealed class ConsoleHostKeyVerifier(bool acceptNew) : IHostKeyVerifier
+/// <summary>지문을 보여주고 콘솔에서 승인받는 TOFU 프롬프트.</summary>
+internal sealed class ConsoleHostKeyPrompt(bool acceptNew) : IHostKeyPrompt
 {
-    public ValueTask<bool> VerifyAsync(HostKeyInfo key, CancellationToken cancellationToken)
+    public ValueTask<HostKeyDecision> AskAsync(HostKeyInfo key, HostKeyVerdict verdict, CancellationToken cancellationToken)
     {
-        Console.Error.WriteLine($"[호스트키] {key.Host}:{key.Port} {key.Algorithm}");
+        Console.Error.WriteLine($"[호스트키] {key.Host}:{key.Port} {key.Algorithm} — {verdict}");
         Console.Error.WriteLine($"           SHA256:{key.Sha256Fingerprint}");
 
-        if (acceptNew)
+        if (verdict == HostKeyVerdict.Changed)
         {
-            Console.Error.WriteLine("           --accept-new 로 수락");
-            return ValueTask.FromResult(true);
+            Console.Error.WriteLine("           ⚠ 등록된 키와 다릅니다. 중간자 공격일 수 있습니다.");
         }
 
-        Console.Error.Write("           이 호스트를 신뢰합니까? (yes/no) ");
-        string? answer = Console.ReadLine();
-        return ValueTask.FromResult(string.Equals(answer?.Trim(), "yes", StringComparison.OrdinalIgnoreCase));
+        if (acceptNew && verdict == HostKeyVerdict.Unknown)
+        {
+            Console.Error.WriteLine("           --accept-new 로 수락하고 저장합니다");
+            return ValueTask.FromResult(HostKeyDecision.AcceptAndSave);
+        }
+
+        Console.Error.Write("           yes(저장) / once(이번만) / no : ");
+        string? answer = Console.ReadLine()?.Trim();
+
+        return ValueTask.FromResult(answer?.ToLowerInvariant() switch
+        {
+            "yes" => HostKeyDecision.AcceptAndSave,
+            "once" => HostKeyDecision.AcceptOnce,
+            _ => HostKeyDecision.Reject,
+        });
     }
 }

@@ -12,6 +12,7 @@
 
   <ItemGroup>
     <ProjectReference Include="..\..\src\Csh.Core\Csh.Core.csproj" />
+    <ProjectReference Include="..\..\src\Csh.Data\Csh.Data.csproj" />
     <ProjectReference Include="..\..\src\Csh.Terminal\Csh.Terminal.csproj" />
   </ItemGroup>
 

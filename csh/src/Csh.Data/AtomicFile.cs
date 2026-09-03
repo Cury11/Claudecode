@@ -11,7 +11,11 @@ namespace Csh.Data;
 /// </remarks>
 internal static class AtomicFile
 {
-    private static readonly UTF8Encoding Utf8NoBom = new(encoderShouldEmitUTF8Identifier: false);
+    /// <summary>
+    /// BOM 없는 UTF-8.
+    /// BOM 이 붙으면 OpenSSH 같은 외부 도구가 파일의 첫 줄을 해석하지 못한다.
+    /// </summary>
+    internal static readonly UTF8Encoding Utf8NoBom = new(encoderShouldEmitUTF8Identifier: false);
 
     public static async ValueTask WriteAllTextAsync(string path, string contents, CancellationToken cancellationToken)
     {

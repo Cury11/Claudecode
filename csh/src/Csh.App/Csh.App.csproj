@@ -1,0 +1,39 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!--
+    WPF 앱. Windows 에서만 빌드된다 (Linux 작업공간에서는 CSH.NoWpf.slnf 로 제외).
+    주의: WPF 는 PublishTrimmed / NativeAOT 를 지원하지 않는다. ReadyToRun + 단일파일 압축으로 대체.
+  -->
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <TargetFramework>net10.0-windows</TargetFramework>
+    <UseWPF>true</UseWPF>
+    <AssemblyName>CSH</AssemblyName>
+    <RootNamespace>Csh.App</RootNamespace>
+    <ApplicationManifest>app.manifest</ApplicationManifest>
+    <SatelliteResourceLanguages>en</SatelliteResourceLanguages>
+
+    <!--
+      Linux 작업공간에서도 이 프로젝트를 '컴파일 검증' 할 수 있게 한다 (XAML 포함).
+      실행은 여전히 Windows 에서만 가능하지만, 오타/API 오류를 커밋 전에 잡을 수 있어 가치가 크다.
+      Windows 빌드에는 아무 영향이 없다.
+    -->
+    <EnableWindowsTargeting>true</EnableWindowsTargeting>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="CommunityToolkit.Mvvm" />
+    <PackageReference Include="Microsoft.Extensions.DependencyInjection" />
+    <PackageReference Include="Microsoft.Extensions.Logging" />
+    <PackageReference Include="Serilog" />
+    <PackageReference Include="Serilog.Sinks.File" />
+    <PackageReference Include="Serilog.Extensions.Logging" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\Csh.Core\Csh.Core.csproj" />
+    <ProjectReference Include="..\Csh.Data\Csh.Data.csproj" />
+    <ProjectReference Include="..\Csh.Terminal\Csh.Terminal.csproj" />
+  </ItemGroup>
+
+</Project>

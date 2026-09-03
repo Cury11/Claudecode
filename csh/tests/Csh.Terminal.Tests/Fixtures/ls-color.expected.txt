@@ -1,0 +1,30 @@
+export TERM=xterm-256color; ls --color=always -la /etc | head -25
+cshtest@vm:~$ export TERM=xterm-256color; ls --color=always -la /etc | head -25
+total 772
+drwxr-xr-x 79 root     root      4096 Sep  3 04:54 .
+drwxr-xr-x 21 root     root      4096 Sep  3 04:52 ..
+drwxr-xr-x  3 root     root      4096 Mar 31 13:27 .java
+-rw-------  1 root     root         0 Feb 17  2026 .pwd.lock
+drwxr-xr-x  2 root     root      4096 Mar 31 13:23 PackageKit
+drwxr-xr-x  8 root     root      4096 Mar 31 13:31 X11
+-rw-r--r--  1 root     root      3444 Jul  5  2023 adduser.conf
+drwxr-xr-x  2 root     root     12288 Mar 31 13:31 alternatives
+drwxr-xr-x  3 root     root      4096 Mar 31 13:23 apparmor.d
+drwxr-xr-x  8 root     root      4096 Feb 17  2026 apt
+-rw-r--r--  1 root     root      2319 Mar 31  2024 bash.bashrc
+drwxr-xr-x  2 root     root      4096 Mar 31 13:23 bash_completion.d
+-rw-r--r--  1 root     root       417 Sep  2 05:33 bazel.bazelrc
+-rw-r--r--  1 root     root       367 Aug  2  2022 bindresvport.blacklist
+drwxr-xr-x  2 root     root      4096 Mar 13 16:48 binfmt.d
+drwxr-xr-x  3 root     root      4096 Mar 31 13:23 ca-certificates
+-rw-r--r--  1 root     root      6288 Mar 31 13:23 ca-certificates.conf
+drwxr-xr-x  2 root     root      4096 Feb 17  2026 cloud
+drwxr-xr-x  2 root     root      4096 Mar 31 13:31 containerd
+drwx------  2 root     root      4096 Mar 13 16:48 credstore
+drwx------  2 root     root      4096 Mar 13 16:48 credstore.encrypted
+drwxr-xr-x  2 root     root      4096 Mar 31 13:24 cron.d
+drwxr-xr-x  2 root     root      4096 Feb 17  2026 cron.daily
+drwxr-xr-x  4 root     root      4096 Mar 31 13:23 dbus-1
+cshtest@vm:~$
+
+

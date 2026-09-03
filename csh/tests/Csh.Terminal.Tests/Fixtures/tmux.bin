@@ -1,0 +1,94 @@
+Last login: Thu Sep  3 05:06:47 2026 from 127.0.0.1
+export LC_ALL=C.utf8 LANG=C.utf8 TERM=xterm-256color
+[?2004h]0;cshtest@vm: ~[01;32mcshtest@vm[00m:[01;34m~[00m$ export LC_ALL=C.utf8 LANG=C.utf8 TERM=xterm-256color
+[?2004l[?2004h]0;cshtest@vm: ~[01;32mcshtest@vm[00m:[01;34m~[00m$ tmux -u new-session -s g
+[?2004l[?1049h[22;0;0t[?1h=[H[2J[?12l[?25h[?1000l[?1002l[?1003l[?1006l[?1005l[?2004h(B[m[?12l[?25h[?1006l[?1000l[?1002l[?1003l[1;1H[1;30r[c[>c[>q]10;?\]11;?\[1;1H[?25l[K
+[K
+[K
+[K
+[K
+[K
+[K
+[K
+[K
+[K
+[K
+[K
+[K
+[K
+[K
+[K
+[K
+[K
+[K
+[K
+[K
+[K
+[K
+[K
+[K
+[K
+[K
+[K
+[K[30m[42m
+[g] 0:bash*                                                                     "vm" 05:07 03-Sep-26(B[m[?12l[?25h[1;1H(B[m[?12l[?25h[?1006l[?1000l[?1002l[?1003l[1;1H[1;30r[1;1H[?25l[K
+[K
+[K
+[K
+[K
+[K
+[K
+[K
+[K
+[K
+[K
+[K
+[K
+[K
+[K
+[K
+[K
+[K
+[K
+[K
+[K
+[K
+[K
+[K
+[K
+[K
+[K
+[K
+[K[30m[42m
+[g] 0:bash*                                                                     "vm" 05:07 03-Sep-26(B[m[?12l[?25h[1;1H[32m[1mcshtest@vm(B[m:[34m[1m~(B[m$ echo "한글 in tmux 테스트"
+한글 in tmux 테스트
+[32m[1mcshtest@vm(B[m:[34m[1m~(B[m$ [?7727h(B[m[?12l[?25h[?1006l[?1000l[?1002l[?1003l[1;1H[1;30r[3;15H[?25l[32m[1m[Hcshtest@vm(B[m:[34m[1m~(B[m$ echo "한글 in tmux 테스트"[K
+한글 in tmux 테스트[K[32m[1m
+cshtest@vm(B[m:[34m[1m~(B[m$ [K
+[K
+[K
+[K
+[K
+[K
+[K
+[K
+[K
+[K
+[K
+[K
+[K
+[K
+[K
+[K
+[K
+[K
+[K
+[K
+[K
+[K
+[K
+[K
+[K
+[K
+[K[30m[42m
+[g] 0:bash*                                                                     "vm" 05:07 03-Sep-26(B[m[?12l[?25h[3;15H

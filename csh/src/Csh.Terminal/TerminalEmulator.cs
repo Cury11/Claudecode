@@ -1,3 +1,4 @@
+using System.Globalization;
 using System.Text;
 
 namespace Csh.Terminal;
@@ -22,6 +23,33 @@ public sealed class TerminalEmulator : ITerminalEmulator, IVtEventSink
     public TerminalScreen Screen { get; }
 
     public TerminalModes Modes { get; } = new();
+
+    /// <summary>
+    /// 인식은 했지만 처리하지 않고 버린 시퀀스. 지원 범위를 넓힐 판단의 근거로 쓴다.
+    /// </summary>
+    public UnhandledSequenceLog Unhandled { get; } = new();
+
+    /// <summary>
+    /// OSC 10/11 질의에 답할 기본 전경/배경색. 렌더러(Csh.App)가 자기 테마 값을 넣어준다.
+    /// </summary>
+    /// <remarks>
+    /// vim 은 이 응답으로 배경이 어두운지 밝은지 판단해 색 구성을 고른다.
+    /// 답하지 않으면 vim 이 추측하게 되고, 어두운 테마에서 읽기 힘든 색이 나오기도 한다.
+    /// <see cref="TerminalColorKind.Rgb"/> 가 아니면 질의에 답하지 않는다.
+    /// </remarks>
+    public TerminalColor DefaultForeground { get; set; } = TerminalColor.Default;
+
+    /// <inheritdoc cref="DefaultForeground"/>
+    public TerminalColor DefaultBackground { get; set; } = TerminalColor.Default;
+
+    /// <summary>
+    /// XTWINOPS 22/23 의 창 제목 스택.
+    /// vim·less·htop·tmux 가 모두 "들어갈 때 저장, 나올 때 복원"에 쓴다.
+    /// 이게 없으면 앱을 끝내도 탭 제목이 그 앱 이름으로 남는다.
+    /// </summary>
+    private readonly Stack<string> _titleStack = new();
+
+    private string _currentTitle = string.Empty;
 
     public event EventHandler<ReadOnlyMemory<byte>>? ResponseRequested;
 
@@ -66,6 +94,7 @@ public sealed class TerminalEmulator : ITerminalEmulator, IVtEventSink
         // 문자셋 지정(ESC ( B 등)은 intermediate 가 붙는다. UTF-8 만 다루므로 무시한다.
         if (intermediates.Length > 0)
         {
+            Unhandled.RecordEscape(intermediates, final);
             return;
         }
 
@@ -95,7 +124,13 @@ public sealed class TerminalEmulator : ITerminalEmulator, IVtEventSink
                 Modes.Reset();
                 break;
 
-                // ST, 키패드 모드(=, >) 등은 화면에 영향이 없어 무시한다.
+            // ST 와 키패드 모드는 화면에 영향이 없으므로 진단 목록에도 넣지 않는다.
+            case '\\' or '=' or '>':
+                break;
+
+            default:
+                Unhandled.RecordEscape(intermediates, final);
+                break;
         }
     }
 
@@ -103,7 +138,8 @@ public sealed class TerminalEmulator : ITerminalEmulator, IVtEventSink
     {
         if (intermediates.Length > 0)
         {
-            // DECSCUSR(커서 모양, "CSI Ps SP q") 등. TODO(M2): 커서 모양 지원.
+            // DECSCUSR(커서 모양, "CSI Ps SP q") 등. TODO(M3): 커서 모양 지원.
+            Unhandled.RecordCsi(parameters, intermediates, privateMarker, final);
             return;
         }
 
@@ -117,14 +153,33 @@ public sealed class TerminalEmulator : ITerminalEmulator, IVtEventSink
                 case 'l':
                     SetPrivateModes(parameters, enabled: false);
                     break;
+
+                default:
+                    Unhandled.RecordCsi(parameters, intermediates, privateMarker, final);
+                    break;
             }
 
             return;
         }
 
+        if (privateMarker == (byte)'>')
+        {
+            if (final == (byte)'c')
+            {
+                // Secondary DA — 단말 종류와 버전. vim/tmux 가 기능 판단에 쓴다.
+                Respond("[>0;10;0c");
+                return;
+            }
+
+            Unhandled.RecordCsi(parameters, intermediates, privateMarker, final);
+            return;
+        }
+
         if (privateMarker != 0)
         {
-            return; // '>' '<' '=' 계열은 아직 다루지 않는다.
+            // '<' '=' 계열은 아직 다루지 않는다.
+            Unhandled.RecordCsi(parameters, intermediates, privateMarker, final);
+            return;
         }
 
         switch ((char)final)
@@ -170,6 +225,15 @@ public sealed class TerminalEmulator : ITerminalEmulator, IVtEventSink
                     parameters.Count > 1 ? parameters.Positive(1) - 1 : Screen.Rows - 1);
                 break;
 
+            case 'b': // REP — 직전 문자 반복 (htop 의 막대 그래프)
+                Screen.RepeatLastPrinted(parameters.Positive(0));
+                break;
+
+            case 'h': SetAnsiModes(parameters, enabled: true); break;
+            case 'l': SetAnsiModes(parameters, enabled: false); break;
+
+            case 't': WindowManipulation(parameters); break;
+
             case 'g': Screen.ClearTabStop(all: parameters.Raw(0) == 3); break;
 
             case 's': Screen.SaveCursor(); break;
@@ -181,6 +245,10 @@ public sealed class TerminalEmulator : ITerminalEmulator, IVtEventSink
 
             case 'c': // DA — VT102 로 응답한다.
                 Respond("[?6c");
+                break;
+
+            default:
+                Unhandled.RecordCsi(parameters, intermediates, privateMarker, final);
                 break;
         }
     }
@@ -195,14 +263,109 @@ public sealed class TerminalEmulator : ITerminalEmulator, IVtEventSink
         }
 
         ReadOnlySpan<byte> command = data[..separator];
+        ReadOnlySpan<byte> argument = data[(separator + 1)..];
+
         if (command is not [(byte)'0'] and not [(byte)'2'])
         {
+            if (!TryAnswerColorQuery(command, argument))
+            {
+                Unhandled.RecordOsc(data);
+            }
+
             return;
         }
 
-        string title = Encoding.UTF8.GetString(data[(separator + 1)..]);
+        SetTitle(Encoding.UTF8.GetString(argument));
+    }
+
+    private void SetTitle(string title)
+    {
+        _currentTitle = title;
         TitleChanged?.Invoke(this, title);
     }
+
+    /// <summary>OSC 10/11 색 질의에 응답한다.</summary>
+    private bool TryAnswerColorQuery(ReadOnlySpan<byte> command, ReadOnlySpan<byte> argument)
+    {
+        if (argument is not [(byte)'?'])
+        {
+            return false;
+        }
+
+        TerminalColor color = command switch
+        {
+            [(byte)'1', (byte)'0'] => DefaultForeground,
+            [(byte)'1', (byte)'1'] => DefaultBackground,
+            _ => TerminalColor.Default,
+        };
+
+        if (color.Kind != TerminalColorKind.Rgb)
+        {
+            // 렌더러가 테마 색을 알려주지 않았다. 아무 값이나 지어내는 것보다 침묵이 낫다.
+            return false;
+        }
+
+        // xterm 형식: rgb:RRRR/GGGG/BBBB (16비트 성분). 8비트 값을 두 번 반복해 채운다.
+        string rgb = string.Create(
+            CultureInfo.InvariantCulture,
+            $"rgb:{color.R:x2}{color.R:x2}/{color.G:x2}{color.G:x2}/{color.B:x2}{color.B:x2}");
+
+        Respond($"]{Encoding.ASCII.GetString(command)};{rgb}\u0007");
+        return true;
+    }
+
+    /// <summary>XTWINOPS — 지금은 창 제목 스택(22/23)만 다룬다.</summary>
+    private void WindowManipulation(VtParams parameters)
+    {
+        switch (parameters.Raw(0))
+        {
+            case 22: // 제목 저장
+                _titleStack.Push(_currentTitle);
+                break;
+
+            case 23: // 제목 복원
+                if (_titleStack.TryPop(out string? restored))
+                {
+                    SetTitle(restored);
+                }
+
+                break;
+
+            default:
+                // 크기 변경·이동 같은 나머지는 창 관리자 영역이라 다루지 않는다.
+                Unhandled.Record($"CSI {parameters.Raw(0)}t");
+                break;
+        }
+    }
+
+    /// <summary>ANSI 표준 모드(물음표 없는 CSI h/l).</summary>
+    private void SetAnsiModes(VtParams parameters, bool enabled)
+    {
+        for (int i = 0; i < parameters.Count; i++)
+        {
+            switch (parameters.Raw(i))
+            {
+                case 4: // IRM — 삽입/덮어쓰기 모드
+                    Screen.InsertMode = enabled;
+                    break;
+
+                default:
+                    Unhandled.Record(string.Create(
+                        CultureInfo.InvariantCulture,
+                        $"CSI {parameters.Raw(i)}{(enabled ? 'h' : 'l')}"));
+                    break;
+            }
+        }
+    }
+
+    public void StringSequenceIgnored(byte introducer)
+        => Unhandled.Record(introducer switch
+        {
+            (byte)'P' => "DCS (미지원)",
+            (byte)'X' => "SOS (미지원)",
+            (byte)'^' => "PM (미지원)",
+            _ => "APC (미지원)",
+        });
 
     // ── SGR ─────────────────────────────────────────────────────────────────
 
@@ -342,8 +505,14 @@ public sealed class TerminalEmulator : ITerminalEmulator, IVtEventSink
                 case 1000: Modes.MouseButtonTracking = enabled; break;
                 case 1002: Modes.MouseDragTracking = enabled; break;
                 case 1003: Modes.MouseAnyTracking = enabled; break;
+                case 12: Modes.CursorBlink = enabled; break;
+                case 1004: Modes.FocusReporting = enabled; break;
                 case 1006: Modes.SgrMouseEncoding = enabled; break;
                 case 2004: Modes.BracketedPaste = enabled; break;
+
+                default:
+                    Unhandled.RecordPrivateMode(parameters.Raw(i), enabled);
+                    break;
             }
         }
     }

@@ -237,10 +237,12 @@ public sealed class VtParser
 
             case 0x50: // DCS
                 _state = State.DcsIgnore;
+                _sink.StringSequenceIgnored(b);
                 return;
 
             case 0x58 or 0x5E or 0x5F: // SOS / PM / APC
                 _state = State.SosPmApcString;
+                _sink.StringSequenceIgnored(b);
                 return;
 
             case 0x5B: // CSI

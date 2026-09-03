@@ -26,6 +26,11 @@ public sealed class TerminalScreen
     /// </summary>
     private bool _pendingWrap;
 
+    /// <summary>
+    /// REP(CSI Pn b)가 반복할 직전 출력 문자. htop 은 이걸로 CPU 막대를 그리므로 없으면 막대가 통째로 사라진다.
+    /// </summary>
+    private int _lastPrintedRune = -1;
+
     public TerminalScreen(int columns, int rows, int scrollbackLines = DefaultScrollbackLines)
     {
         ArgumentOutOfRangeException.ThrowIfLessThan(columns, 1);
@@ -59,6 +64,11 @@ public sealed class TerminalScreen
 
     /// <summary>DECCKM. 켜지면 방향키가 CSI 대신 SS3 를 쓴다 (입력 인코딩에서 참조).</summary>
     public bool ApplicationCursorKeys { get; set; }
+
+    /// <summary>
+    /// IRM(CSI 4h/4l). 켜지면 문자를 덮어쓰지 않고 밀어 넣는다.
+    /// </summary>
+    public bool InsertMode { get; set; }
 
     public bool IsAlternateScreen { get; private set; }
 
@@ -115,6 +125,13 @@ public sealed class TerminalScreen
             WrapLine();
         }
 
+        if (InsertMode)
+        {
+            // 덮어쓰지 않고 뒤를 밀어낸다.
+            InsertCharacters(width);
+        }
+
+        _lastPrintedRune = codepoint;
         SetCell(CursorX, CursorY, new Cell(codepoint, Foreground, Background, Attributes, (byte)width));
 
         if (width == 2)
@@ -140,6 +157,30 @@ public sealed class TerminalScreen
         else
         {
             CursorX = next;
+        }
+    }
+
+    /// <summary>
+    /// REP — 직전에 출력한 문자를 <paramref name="count"/> 번 더 찍는다.
+    /// </summary>
+    /// <remarks>
+    /// htop 이 막대 그래프를 그릴 때 쓴다 (예: <c>|</c> 하나 찍고 <c>CSI 35 b</c>).
+    /// 출력한 문자가 아직 없으면 아무 일도 하지 않는다.
+    /// </remarks>
+    public void RepeatLastPrinted(int count)
+    {
+        if (_lastPrintedRune < 0 || count <= 0)
+        {
+            return;
+        }
+
+        // 화면을 통째로 채우는 것보다 많이 요청받을 이유가 없다. 악성 출력에 대한 상한이기도 하다.
+        count = Math.Min(count, Columns * Rows);
+
+        int rune = _lastPrintedRune;
+        for (int i = 0; i < count; i++)
+        {
+            Print(rune);
         }
     }
 
@@ -523,6 +564,8 @@ public sealed class TerminalScreen
         CursorVisible = true;
         AutoWrap = true;
         ApplicationCursorKeys = false;
+        InsertMode = false;
+        _lastPrintedRune = -1;
         _pendingWrap = false;
         Scrollback.Clear();
         _damage.MarkRows(0, Rows - 1);

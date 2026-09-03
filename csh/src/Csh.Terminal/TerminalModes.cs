@@ -18,6 +18,12 @@ public sealed class TerminalModes
     /// <summary>?1006 — SGR 확장 좌표 인코딩.</summary>
     public bool SgrMouseEncoding { get; set; }
 
+    /// <summary>?12 — 커서 깜빡임. vim/htop/tmux 가 모두 끄고 켠다. TODO(M3): 렌더링 반영.</summary>
+    public bool CursorBlink { get; set; } = true;
+
+    /// <summary>?1004 — 창 포커스 변화 보고. TODO(M3): 창 활성/비활성 시 CSI I / CSI O 전송.</summary>
+    public bool FocusReporting { get; set; }
+
     public bool AnyMouseTracking => MouseButtonTracking || MouseDragTracking || MouseAnyTracking;
 
     public void Reset()
@@ -27,5 +33,7 @@ public sealed class TerminalModes
         MouseDragTracking = false;
         MouseAnyTracking = false;
         SgrMouseEncoding = false;
+        CursorBlink = true;
+        FocusReporting = false;
     }
 }

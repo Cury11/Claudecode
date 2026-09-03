@@ -20,4 +20,13 @@ public interface IVtEventSink
 
     /// <summary>OSC 문자열 (예: 창 제목 설정). 종료 문자(BEL / ST)는 포함하지 않는다.</summary>
     void OscDispatch(ReadOnlySpan<byte> data);
+
+    /// <summary>
+    /// DCS / SOS / PM / APC 처럼 아직 다루지 않는 문자열 시퀀스를 만났다.
+    /// 진단용이다 — 실제 앱이 무엇을 보내는지 알아야 지원 범위를 넓힐 판단이 선다.
+    /// </summary>
+    /// <param name="introducer">시퀀스를 여는 바이트 ('P', 'X', '^', '_').</param>
+    void StringSequenceIgnored(byte introducer)
+    {
+    }
 }

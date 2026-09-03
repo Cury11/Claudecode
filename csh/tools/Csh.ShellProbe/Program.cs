@@ -106,6 +106,9 @@ internal static class Program
                 .ConfigureAwait(false);
         }
 
+        // 단계는 수신 루프와 별도로 돌려야 한다. 아래에서 출력을 계속 읽는 동안 순서대로 입력이 나간다.
+        Task steps = RunStepsAsync(connection, options.Steps, cancellation.Token);
+
         // 리사이즈가 실제로 통하는지 확인한다 (M0 게이트 항목).
         await connection.ResizeAsync(options.Columns, options.Rows, cancellation.Token).ConfigureAwait(false);
         Console.Error.WriteLine("[리사이즈] ChangeWindowSize 호출 성공");
@@ -135,6 +138,15 @@ internal static class Program
             // 지정한 시간이 지났거나 Ctrl+C. 정상 종료 경로.
         }
 
+        try
+        {
+            await steps.ConfigureAwait(false);
+        }
+        catch (OperationCanceledException)
+        {
+            // 수신 시간이 먼저 끝난 경우. 정상이다.
+        }
+
         await connection.DisconnectAsync().ConfigureAwait(false);
 
         Console.Error.WriteLine($"[수신] {total} 바이트");
@@ -145,6 +157,63 @@ internal static class Program
 
         PrintScreen(emulator);
         return 0;
+    }
+
+    /// <summary>--step 으로 준 단계를 순서대로 실행한다.</summary>
+    private static async Task RunStepsAsync(
+        SshNetConnection connection,
+        IReadOnlyList<string> steps,
+        CancellationToken cancellationToken)
+    {
+        foreach (string step in steps)
+        {
+            cancellationToken.ThrowIfCancellationRequested();
+
+            if (step.StartsWith("wait:", StringComparison.Ordinal))
+            {
+                int milliseconds = int.Parse(step[5..], System.Globalization.CultureInfo.InvariantCulture);
+                await Task.Delay(milliseconds, cancellationToken).ConfigureAwait(false);
+                continue;
+            }
+
+            if (step.StartsWith("send:", StringComparison.Ordinal))
+            {
+                string text = Unescape(step[5..]);
+                Console.Error.WriteLine($"[전송] {step[5..]}");
+                await connection.SendAsync(Encoding.UTF8.GetBytes(text), cancellationToken).ConfigureAwait(false);
+                continue;
+            }
+
+            throw new ArgumentException($"알 수 없는 단계: {step}");
+        }
+    }
+
+    /// <summary>\r \n \t \e 를 실제 제어 문자로 바꾼다.</summary>
+    private static string Unescape(string text)
+    {
+        var builder = new StringBuilder(text.Length);
+
+        for (int i = 0; i < text.Length; i++)
+        {
+            if (text[i] != '\\' || i + 1 >= text.Length)
+            {
+                builder.Append(text[i]);
+                continue;
+            }
+
+            i++;
+            builder.Append(text[i] switch
+            {
+                'r' => '\r',
+                'n' => '\n',
+                't' => '\t',
+                'e' => '\u001b',
+                '\\' => '\\',
+                _ => text[i],
+            });
+        }
+
+        return builder.ToString();
     }
 
     // ── replay ──────────────────────────────────────────────────────────────
@@ -196,6 +265,30 @@ internal static class Program
         Console.Error.WriteLine(
             $"[화면] {screen.Columns}x{screen.Rows} 커서=({screen.CursorX},{screen.CursorY}) " +
             $"스크롤백={screen.Scrollback.Count}줄 대체화면={screen.IsAlternateScreen}");
+
+        PrintUnhandled(emulator);
+    }
+
+    /// <summary>
+    /// 처리하지 않고 버린 시퀀스를 보여준다.
+    /// 실제 앱이 무엇을 보내는지 알아야 지원 범위를 넓힐 판단이 선다 (docs/vt-support-matrix.md 갱신 근거).
+    /// </summary>
+    private static void PrintUnhandled(TerminalEmulator emulator)
+    {
+        IReadOnlyList<KeyValuePair<string, int>> unhandled = emulator.Unhandled.ToSortedList();
+
+        if (unhandled.Count == 0)
+        {
+            Console.Error.WriteLine("[미처리] 없음");
+            return;
+        }
+
+        Console.Error.WriteLine($"[미처리] {unhandled.Count}종류{(emulator.Unhandled.Truncated ? " (상한 초과, 일부 생략)" : string.Empty)}");
+
+        foreach ((string description, int count) in unhandled)
+        {
+            Console.Error.WriteLine($"  {count,6}회  {description}");
+        }
     }
 
     private static int Fail(string message)
@@ -225,6 +318,9 @@ internal static class Program
               --cols / --rows      터미널 크기 (기본 100x30)
               --accept-new         처음 보는 호스트키를 확인 없이 수락하고 저장 (자동화용)
               --data-root <경로>   known_hosts 등이 들어갈 폴더 (생략 시 앱과 동일 위치)
+              --step <단계>        순서대로 실행 (여러 번 지정 가능)
+                                     send:텍스트   — 그대로 전송 (\r \n \t \e 이스케이프 인식)
+                                     wait:800      — 밀리초 대기
 
             비밀번호는 환경변수 CSH_PROBE_PASSWORD 로 주거나 실행 중 입력한다.
             """);
@@ -259,6 +355,12 @@ internal sealed record ProbeOptions
     /// <summary>known_hosts 를 포함한 데이터 폴더. 생략하면 앱과 같은 위치를 쓴다.</summary>
     public string? DataRoot { get; init; }
 
+    /// <summary>
+    /// 순서대로 실행할 단계. <c>send:텍스트</c> 또는 <c>wait:밀리초</c>.
+    /// vim/htop 같은 전체화면 앱의 출력을 재현 가능하게 캡처하려면 시간차 입력이 필요하다.
+    /// </summary>
+    public IReadOnlyList<string> Steps { get; init; } = [];
+
     public static ProbeOptions Parse(string[] args)
     {
         var options = new ProbeOptions();
@@ -291,6 +393,7 @@ internal sealed record ProbeOptions
                 "--cols" => options with { Columns = int.Parse(value, System.Globalization.CultureInfo.InvariantCulture) },
                 "--rows" => options with { Rows = int.Parse(value, System.Globalization.CultureInfo.InvariantCulture) },
                 "--data-root" => options with { DataRoot = value },
+                "--step" => options with { Steps = [.. options.Steps, value] },
                 _ => throw new ArgumentException($"알 수 없는 옵션: {flag}"),
             };
         }

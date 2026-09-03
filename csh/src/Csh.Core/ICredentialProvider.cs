@@ -16,6 +16,20 @@ public sealed record SshCredentials
 
     public static SshCredentials FromPrivateKey(string path, string? passphrase = null)
         => new() { PrivateKeyPath = path, Passphrase = passphrase };
+
+    /// <summary>
+    /// 비밀 값을 절대 드러내지 않는다.
+    /// </summary>
+    /// <remarks>
+    /// record 가 자동으로 만들어주는 ToString 은 모든 속성을 그대로 찍는다.
+    /// 그대로 두면 <c>logger.LogDebug("{Credentials}", credentials)</c> 한 줄로 비밀번호가
+    /// 로그 파일에 남는다 — 실수하기 너무 쉬운 자리라 타입 차원에서 막는다.
+    /// </remarks>
+    public override string ToString()
+    {
+        string key = PrivateKeyPath is null ? "없음" : "있음";
+        return $"SshCredentials {{ 비밀번호=***, 개인키={key}, 패스프레이즈=*** }}";
+    }
 }
 
 /// <summary>

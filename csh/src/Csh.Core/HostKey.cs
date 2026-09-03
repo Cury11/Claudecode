@@ -19,6 +19,9 @@ public enum HostKeyVerdict
 
     /// <summary>같은 호스트에 다른 키가 등록돼 있다. 중간자 공격 가능성 — 기본 차단.</summary>
     Changed,
+
+    /// <summary>@revoked 로 표시된 키. 어떤 경우에도 접속하면 안 된다.</summary>
+    Revoked,
 }
 
 /// <summary>

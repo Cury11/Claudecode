@@ -27,4 +27,22 @@ internal static partial class Log
 
     [LoggerMessage(EventId = 1006, Level = LogLevel.Debug, Message = "읽기 루프 정리 중 예외")]
     public static partial void CleanupFaulted(ILogger logger, Exception exception);
+
+    [LoggerMessage(
+        EventId = 1010,
+        Level = LogLevel.Error,
+        Message = "폐기된(@revoked) 호스트키로 접속 시도를 차단했습니다: {Host}:{Port} SHA256:{Fingerprint}")]
+    public static partial void HostKeyRevoked(ILogger logger, string host, int port, string fingerprint);
+
+    [LoggerMessage(
+        EventId = 1011,
+        Level = LogLevel.Warning,
+        Message = "사용자가 호스트키를 거부했습니다: {Host}:{Port} ({Verdict})")]
+    public static partial void HostKeyRejectedByUser(ILogger logger, string host, int port, string verdict);
+
+    [LoggerMessage(
+        EventId = 1012,
+        Level = LogLevel.Information,
+        Message = "호스트키를 신뢰 목록에 추가했습니다: {Host}:{Port} SHA256:{Fingerprint}")]
+    public static partial void HostKeyTrusted(ILogger logger, string host, int port, string fingerprint);
 }

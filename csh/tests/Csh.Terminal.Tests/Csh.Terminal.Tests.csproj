@@ -16,4 +16,12 @@
     <ProjectReference Include="..\..\src\Csh.Terminal\Csh.Terminal.csproj" />
   </ItemGroup>
 
+  <!--
+    골든 테스트 픽스처. 실제 SSH 세션에서 vim/htop/less/tmux/ls 를 돌려 받은 원시 바이트와,
+    그것을 먹였을 때 나와야 하는 화면이다. 손으로 만든 시퀀스로는 잡히지 않는 문제를 잡는다.
+  -->
+  <ItemGroup>
+    <None Include="Fixtures\**" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
+
 </Project>

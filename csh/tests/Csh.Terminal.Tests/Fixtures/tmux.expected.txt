@@ -1,0 +1,30 @@
+cshtest@vm:~$ echo "한글 in tmux 테스트"
+한글 in tmux 테스트
+cshtest@vm:~$
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+[g] 0:bash*                                                                     "vm" 05:07 03-Sep-26

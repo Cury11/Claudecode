@@ -1,0 +1,30 @@
+
+    0[||                                    3.8%] Tasks: 27, 315 thr, 67 kthr; 1 running
+    1[                                      0.0%] Load average: 0.76 0.54 0.24
+    2[                                      0.0%] Uptime: 00:06:35
+    3[||||                                  7.7%]
+  Mem[|||||||                        1.43G/15.7G]
+  Swp[                                     0K/0K]
+
+  [Main] [I/O]
+  PID USER       PRI  NI  VIRT   RES   SHR S  CPU%-MEM%   TIME+  Command
+ 2646 root        20   0 53.5G 59300 50164 S   3.9  0.4  0:00.13 /home/user/Claudecode/csh/tools/Csh
+  497 root        20   0 1911M 41464 26764 S   1.9  0.3  0:00.20 /usr/local/bin/environment-manager
+  503 root        20   0 5434M  329M  104M S   1.9  2.1  0:12.53 claude --output-format=stream-json
+ 2666 root        20   0 53.5G 59300 50164 S   1.9  0.4  0:00.01 /home/user/Claudecode/csh/tools/Csh
+ 2722 cshtest     20   0  5664  4844  3472 R   1.9  0.0  0:00.13 htop -d 5
+    1 root        20   0 24156  5972  3436 S   0.0  0.0  0:00.76 /process_api --firecracker-init --a
+  465 root        20   0 24156  5972  3436 S   0.0  0.0  0:00.01 /process_api --firecracker-init --a
+  467 root        20   0 24156  5972  3436 S   0.0  0.0  0:00.00 /process_api --firecracker-init --a
+  468 root        20   0 24156  5972  3436 S   0.0  0.0  0:00.00 /process_api --firecracker-init --a
+  469 root        20   0 24156  5972  3436 S   0.0  0.0  0:00.15 /process_api --firecracker-init --a
+  470 root        20   0 24156  5972  3436 S   0.0  0.0  0:00.13 /process_api --firecracker-init --a
+  475 root        20   0 24156  5972  3436 S   0.0  0.0  0:00.43 /process_api --firecracker-init --a
+  482 root        20   0 24156  5972  3436 S   0.0  0.0  0:00.09 /process_api --firecracker-init --a
+  483 root        20   0 24156  5972  3436 S   0.0  0.0  0:00.00 /process_api --firecracker-init --a
+  484 64321       20   0  7532  5148  4452 S   0.0  0.0  0:00.04 sbx-telemetry-collector
+  485 root        20   0  2808  1920  1808 S   0.0  0.0  0:00.02 /bin/sh -c if [ -d /opt/claude-code
+  489 root        20   0 1911M 41464 26764 S   0.0  0.3  0:00.29 /usr/local/bin/environment-manager
+  490 root        20   0 1911M 41464 26764 S   0.0  0.3  0:00.66 /usr/local/bin/environment-manager
+  491 root        20   0 1911M 41464 26764 S   0.0  0.3  0:00.00 /usr/local/bin/environment-manager
+

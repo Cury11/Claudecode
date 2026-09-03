@@ -192,15 +192,22 @@ public interface ITerminalEmulator
   - 총 131개 (Terminal 34 / Core 31 / Data 66). Data 의 1개는 DPAPI 테스트라 Linux 에서는 건너뛴다. CI 의 Csh.Data 스텝도 되살렸다.
 
 ### M2 — 터미널 엔진 ★핵심 (1.5~2주)
-- [ ] `Utf8Decoder` — 청크 경계에 걸친 부분 시퀀스 처리
-- [ ] `VtParser` — DEC ANSI 상태머신 (GROUND / ESCAPE / CSI_* / OSC_* / DCS_*)
-- [ ] `TerminalScreen` — 그리드, 커서, SGR 속성(색 16/256/트루컬러, bold/underline/reverse), 스크롤 영역(DECSTBM), **대체 화면(1049)**, 탭스톱, ICH/DCH/IL/DL, ED/EL, 자동 줄바꿈(DECAWM)
-- [ ] `ScrollbackBuffer` — 링버퍼, 가변 길이 라인
-- [ ] `wcwidth` 전각 폭 테이블
-- [ ] `KeyEncoder` — 방향키/기능키/Ctrl/Alt 조합 → VT 시퀀스, DECCKM(application cursor keys) 반영
-- [ ] 역방향 응답 최소 셋: Primary DA, DSR/CPR
-- [ ] `docs/vt-support-matrix.md` 작성 및 진척 갱신
-- [ ] 테스트: **골든 테스트** — 실서버에서 vim/htop/tmux/`ls --color`/한글 출력을 `Csh.ShellProbe`로 덤프해 픽스처로 저장하고, 그 바이트를 먹였을 때의 화면 상태를 검증
+- [x] `Utf8Decoder` — 청크 경계에 걸친 부분 시퀀스 처리 (M0 에서 완료)
+- [x] `VtParser` — DEC ANSI 상태머신 (M0 에서 완료). M2 에서 미처리 시퀀스 진단을 추가
+- [x] `TerminalScreen` — 위 항목 전부 (M0). M2 에서 **REP(직전 문자 반복)**, **IRM(삽입 모드)** 추가
+- [x] `ScrollbackBuffer` — 링버퍼, 가변 길이 라인 (M0 에서 완료)
+- [x] `wcwidth` 전각 폭 테이블 — 유니코드 14.0 데이터에서 생성(`tools/generate-charwidth.py`).
+  추정 범위를 쓰던 것을 교체했고, 미할당 코드포인트 83만 개가 전각으로 잡히던 문제를 테스트가 잡았다.
+- [x] `KeyEncoder` — 방향키/기능키/Ctrl/Alt, DECCKM, 괄호 붙여넣기(끝 표시 제거 포함). 테스트 55개
+- [x] 역방향 응답: Primary DA, DSR/CPR + **Secondary DA**, **OSC 10/11 색 질의**
+- [x] `docs/vt-support-matrix.md` — 추측이 아니라 실제 앱이 보낸 것을 근거로 갱신. 입력 인코딩 절 추가
+- [x] **골든 테스트** — 로컬 OpenSSH 서버에서 vim/htop/less/tmux/ls 출력을 덤프해 픽스처로 고정.
+  화면 스냅샷 + 의미 단위 검증 + 미처리 시퀀스 목록까지 함께 고정한다.
+
+> **M2 에서 의도적으로 남긴 것**: 결합 문자(0폭)의 화면 반영 — `Cell` 에 붙일 자리가 없어
+> 사이드 테이블과 지우기·스크롤 경로의 동반 관리가 필요하다. 한글은 완성형으로 오므로 이 사용자층에서
+> 마주칠 일이 드물고 M2 승인 범위에도 없어 미뤘다 (근거는 vt-support-matrix.md).
+> 마우스 보고 인코딩과 커서 모양(DECSCUSR)은 원래 M3 다.
 
 ### M3 — 터미널 컨트롤 (WPF) (1~1.5주)
 - [ ] `TerminalControl` GlyphRun 렌더링 + damage 기반 부분 갱신
